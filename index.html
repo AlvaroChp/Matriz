@@ -20,12 +20,12 @@
     <dialog aria-labelledby="titulo-ayuda">
       <form method="dialog"><button class="cerrar" aria-label="Cerrar ayuda">×</button></form>
       <h2 id="titulo-ayuda">Cómo jugar</h2>
-      <p>Elimina las cinco fichas rivales. Cada equipo empieza con 15 puntos de fuerza. Los dos podéis mover a la vez, sin turnos.</p>
+      <p>Llega con cualquier ficha a la bandera rival para ganar. Tu propia base debe quedar libre. Cada equipo empieza con 15 puntos de fuerza. Los dos podéis mover a la vez, sin turnos.</p>
       <h3>Movimiento</h3>
       <p>Selecciona una ficha propia. Usa <strong>W A S D</strong> o las flechas <strong>↑ ← ↓ →</strong>, o pulsa una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Avanza una casilla en horizontal o vertical. Los bloques rayados y tus otras fichas impiden el paso.</p>
       <h3>Combate</h3>
-      <p>Elige una casilla rival adyacente para combatir. La ficha más fuerte permanece en su sitio y pierde un punto. La otra desaparece. Si valen lo mismo, desaparecen las dos.</p>
-      <div class="ejemplo"><b class="azul">5</b> contra <b class="rojo">3</b> <span>→</span> queda <b class="azul">4</b></div>
+      <p>Elige una casilla rival adyacente para combatir. La ficha mayor pierde tantos puntos como valía la menor. El ganador queda en la casilla atacada. Si valen lo mismo, desaparecen las dos.</p>
+      <div class="ejemplo"><b class="azul">5</b> contra <b class="rojo">3</b> <span>→</span> queda <b class="azul">2</b></div>
       <p>Si ambos equipos pierden su última ficha a la vez, la partida acaba en empate.</p>
     </dialog>
     <script type="module" src="/src/vistas/app.js"></script>

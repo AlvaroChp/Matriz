@@ -1,7 +1,7 @@
 .tablero {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  grid-template-rows: repeat(10, 1fr);
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
   width: 100%;
   aspect-ratio: 1;
   gap: .68%;
@@ -76,3 +76,22 @@
   background: none;
   border: .38cqw dashed #fff;
 }
+
+.casilla.base {
+  background: color-mix(in srgb, var(--centro) 25%, #222236);
+  box-shadow: inset 0 0 0 .32cqw var(--centro);
+}
+.base::before {
+  content: '';
+  position: absolute;
+  inset: 20% 22% 16% 28%;
+  background: var(--claro);
+  clip-path: polygon(0 0, 100% 0, 78% 28%, 100% 56%, 12% 56%, 12% 100%, 0 100%);
+}
+.base.posible, .base.capturada {
+  outline: .45cqw solid white;
+  outline-offset: -.45cqw;
+  background: var(--oscuro);
+}
+.base.posible::after { display: none }
+.base.posible::before, .base.capturada::before { background: white }

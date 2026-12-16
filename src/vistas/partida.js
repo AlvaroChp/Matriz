@@ -33,9 +33,9 @@ export function mostrarPartida(pagina, usuario, id) {
   const titulo = local ? 'Contra la máquina' : 'Partida online'
   pagina.innerHTML = `<div class="juego">
     <div class="campo">
-      <div class="filas" aria-hidden="true">${ejes([10,9,8,7,6,5,4,3,2,1])}</div>
+      <div class="filas" aria-hidden="true">${ejes([9,8,7,6,5,4,3,2,1])}</div>
       <div class="tablero" aria-label="Tablero de juego"></div>
-      <div class="columnas" aria-hidden="true">${ejes([...'ABCDEFGHIJ'])}</div>
+      <div class="columnas" aria-hidden="true">${ejes([...'ABCDEFGHI'])}</div>
     </div>
     <aside>
       <div class="titulo">
@@ -90,7 +90,8 @@ export function mostrarPartida(pagina, usuario, id) {
     const final = partida.estado === 'finalizada'
     estado.textContent = espera ? 'Esperando rival' : final ? 'Finalizada' : 'En curso'
     estado.classList.toggle('inactiva', espera || final)
-    let texto = 'Selecciona una ficha y muévela con WASD, las flechas o un clic.'
+    let texto = jugador === 'azul' ? 'Llega a la bandera roja.' : 'Llega a la bandera azul.'
+    texto += ' Selecciona una ficha y usa WASD, flechas o clic.'
     if (seleccion) texto = 'Usa WASD, las flechas o una casilla marcada para mover o combatir.'
     if (espera) texto = 'El tablero se activará cuando se una otro jugador.'
     if (final) {

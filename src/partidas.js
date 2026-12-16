@@ -11,7 +11,8 @@ export async function consultarInicio() {
 }
 
 export async function crearPartida() {
-  const id = await api('rpc/crear_partida', { p_tablero: nuevaPartida().tablero })
+  const { tablero, base_roja } = nuevaPartida()
+  const id = await api('rpc/crear_partida', { p_tablero: tablero, p_base_roja: base_roja })
   if (typeof id !== 'string') throw new Error('La partida no tiene identificador.')
   return id
 }
@@ -29,6 +30,9 @@ export async function recuperarPartida(id, usuario) {
     throw new Error('No participas en esta partida.')
   }
   const { casillas, ...datos } = partida
+  if (!Number.isInteger(datos.base_roja) || datos.base_roja < 1 || datos.base_roja >= LADO - 1) {
+    throw new Error('Posición de base incorrecta.')
+  }
   const tablero = Array.from({ length: LADO }, () => Array(LADO))
   if (casillas?.length !== LADO * LADO) throw new Error('Se recibió un tablero incompleto.')
   for (const { fila, columna, valor } of casillas) {

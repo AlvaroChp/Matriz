@@ -1,6 +1,6 @@
 # Matriz
 
-Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores se enfrentan en un tablero de 10 × 10. Cada uno controla cinco fichas. Para ganar hay que eliminar todas las del otro equipo.
+Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores se enfrentan en un tablero de 9 × 9. Cada uno controla cinco fichas. Para ganar hay que entrar en la base rival con cualquier ficha.
 
 La página se puede abrir sin cuenta para jugar contra la máquina. Con una cuenta de Matriz se puede crear una partida, entrar en la de un compañero, volver a una partida abierta y consultar el ranking.
 
@@ -34,19 +34,19 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
-- Si eliges una casilla ocupada por el rival, se produce un combate. **La ficha mayor pierde exactamente un punto y se queda donde estaba.** La menor desaparece. Si son iguales, desaparecen las dos.
+- Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, desaparecen las dos.
 - Los dos jugadores pueden actuar en cualquier momento. No hay turnos, tiempo de recarga ni límite de duración.
-- Gana quien se queda con fichas cuando el otro ya no tiene ninguna. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
+- Gana quien llega a la bandera rival. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |
 | --- | --- | --- | --- |
-| 5 | 3 | 4 | Vacío |
-| 2 | 4 | Vacío | 3 |
+| 5 | 3 | Vacío | 2 |
+| 2 | 4 | Vacío | 2 |
 | 3 | 3 | Vacío | Vacío |
 
-Esta regla permite romper la igualdad inicial. Por ejemplo, al enfrentar un 5 azul con un 3 rojo, el azul pasa de 15 a 14 puntos y el rojo de 15 a 12.
+Por ejemplo, un 5 azul ataca a un 3 rojo y avanza con fuerza 2. Cada equipo pierde 3 puntos. Como todos los combates conservan la igualdad de fuerza total, la victoria depende de llegar a la base.
 
-**Contra la máquina.** La máquina controla el rojo y se activa cada 1.400 ms, incluso si el jugador no mueve. Se puede cambiar `INTERVALO_MAQUINA` en [maquina.js](src/maquina.js). Explora primero las casillas vecinas de las fichas azules, después las que están a dos pasos y así sucesivamente. Cuando encuentra una roja puede combatir o acercarla siguiendo un camino libre. Esta búsqueda en anchura evita que se atasque ante un muro. **Nueva partida** detiene el intervalo anterior y genera otro tablero. Recargar también reinicia la partida local. No se guarda ningún resultado local.
+**Contra la máquina.** La máquina controla el rojo y se activa cada 1.400 ms, incluso si el jugador no mueve. Se puede cambiar `INTERVALO_MAQUINA` en [maquina.js](src/maquina.js). Una búsqueda en anchura desde la bandera azul encuentra la ficha roja más cercana y la acerca un paso. Rodea los obstáculos, evita su propia base y combate si un rival ocupa el siguiente paso. **Nueva partida** detiene el intervalo anterior y genera otro tablero. Recargar también reinicia la partida local. No se guarda ningún resultado local.
 
 **Online.** Quien crea la partida juega con el azul. El segundo jugador pulsa **Unirse** y controla el rojo. El tablero se activa al ocuparse la segunda plaza. Volver a la sala no supone rendirse. La partida sigue abierta y los jugadores pueden volver con su cuenta. La lista de salas y la clasificación se consultan cada cinco segundos mientras se está en el inicio.
 
@@ -64,14 +64,14 @@ El navegador utiliza HTML, CSS y módulos de JavaScript nativo. Vite sirve los a
 | [src/partidas.js](src/partidas.js) | Consultas y operaciones REST de partidas y clasificación |
 | [src/realtime.js](src/realtime.js) | `suscribir` abre el canal, interpreta los mensajes y mantiene la conexión |
 | [src/sincronizacion.js](src/sincronizacion.js) | `conectarPartida` coordina lecturas, escrituras, versiones y reconexiones |
-| [src/vistas/](src/vistas/) | `app.js` controla las rutas, formularios e inicio. `partida.js` representa el estado. `tablero.js` crea los 100 botones. Los estilos y los trazos de los controles están en esta carpeta. |
+| [src/vistas/](src/vistas/) | `app.js` controla las rutas, formularios e inicio. `partida.js` representa el estado. `tablero.js` crea los 81 botones. Los estilos y los trazos de los controles están en esta carpeta. |
 | [supabase/esquema.sql](supabase/esquema.sql) | Tablas, índices, permisos, RLS, funciones y publicación Realtime |
 | [tests/](tests/) y [vitest.config.js](vitest.config.js) | Pruebas y umbrales de cobertura |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml), [.githooks/pre-push](.githooks/pre-push) y [vercel.json](vercel.json) | Comprobación local, integración continua y despliegue |
 
 ### El tablero en memoria
 
-Cada posición se indica mediante `[fila, columna]`, con índices de 0 a 9. La esquina superior izquierda es `[0, 0]` y se muestra como A10. La inferior izquierda es A1. La matriz usa el signo para distinguir equipos.
+Cada posición se indica mediante `[fila, columna]`, con índices de 0 a 8. La esquina superior izquierda es `[0, 0]` y se muestra como A9. La inferior izquierda es A1. La matriz usa el signo para distinguir equipos.
 
 | Valor de una casilla | Significado |
 | --- | --- |
@@ -83,10 +83,10 @@ Cada posición se indica mediante `[fila, columna]`, con índices de 0 a 9. La e
 Esta es una posible fila interior durante una partida.
 
 ```js
-const fila = [0, null, 0, 5, -3, 0, 0, null, 0, 0]
+const fila = [0, null, 0, 5, -3, 0, 0, null, 0]
 ```
 
-Hay seis pares de obstáculos con simetría de giro de 180 grados. Por cada bloque en `[f, c]` se prueba otro en `[9 - f, 9 - c]`. Las filas iniciales quedan libres de bloques. Después de colocar cada par, `conectado` recorre todas las casillas accesibles desde una esquina. Si alguna casilla de terreno queda aislada, se retira el par y se prueba otro.
+Hay tres pares de obstáculos con simetría de giro de 180 grados. Por cada bloque en `[f, c]` se prueba otro en `[8 - f, 8 - c]`. Las filas iniciales quedan libres de bloques. Después de colocar cada par, `conectado` recorre todas las casillas accesibles desde una esquina. Si alguna casilla de terreno queda aislada, se retira el par y se prueba otro.
 
 Los dos modos llaman a `proponer`. La función comprueba el estado, el propietario del origen y el destino. Devuelve `null` si la acción es inválida. Si es válida, prepara los dos cambios y calcula el resultado sobre una copia. En local se aplican al momento. En línea se espera a la confirmación de PostgreSQL.
 
@@ -100,7 +100,9 @@ Hay tres tablas de aplicación. Supabase Auth gestiona las cuentas en `auth.user
 | `partidas` | `id` UUID. `azul` y `rojo` referencian perfiles distintos | Fecha de creación, estado, versión, último par de cambios y resultado |
 | `casillas` | Clave primaria compuesta por `partida_id`, `fila`, `columna`. La partida es clave foránea. | Un valor por posición, con la misma codificación que la matriz |
 
-El creador genera el tablero una vez. `crear_partida` recibe la matriz, inserta la partida en estado `esperando`, versión 0, y guarda 100 filas en `casillas` dentro de la misma transacción. La segunda plaza empieza vacía. `unirse` actualiza la fila si aún está esperando y el solicitante es otra persona. El estado pasa a `en_curso` y la versión a 1. Dos solicitudes simultáneas compiten por una única fila. Solo una puede ocupar la plaza.
+Las banderas se mantienen separadas del valor de las casillas. Se sortea una vez por partida la columna de la base roja (entre 1 y 7, sin esquinas) y se guarda en `partidas.base_roja`. La base roja está en `[0, base_roja]` y la azul en `[8, 8 - base_roja]`. Son visibles para ambos equipos y no cambian al recargar.
+
+El creador genera el tablero una vez. `crear_partida` recibe la matriz y la columna roja, inserta la partida en estado `esperando`, versión 0, y guarda 81 filas en `casillas` dentro de la misma transacción. La segunda plaza empieza vacía. `unirse` actualiza la fila si aún está esperando y el solicitante es otra persona. El estado pasa a `en_curso` y la versión a 1. Dos solicitudes simultáneas compiten por una única fila. Solo una puede ocupar la plaza.
 
 Al recuperar una partida, una sola consulta de PostgREST devuelve los metadatos, los nombres y las casillas relacionadas. La matriz se reconstruye usando los índices de cada fila, de modo que el orden de llegada de las casillas es indiferente.
 
@@ -113,8 +115,8 @@ const cuerpo = {
   p_id: partida.id,
   p_version: 12,
   p_cambios: [
-    { fila: 4, columna: 3, valor: 4 },
-    { fila: 4, columna: 4, valor: 0 }
+    { fila: 4, columna: 3, valor: 0 },
+    { fila: 4, columna: 4, valor: 2 }
   ],
   p_resultado: null
 }
@@ -123,7 +125,7 @@ const cuerpo = {
 1. PostgreSQL bloquea la fila de esa partida con `FOR UPDATE`. Comprueba la participación, la versión, el estado y la propiedad de la ficha de origen.
 2. Actualiza las dos filas de `casillas`. Si son inválidas o no son dos posiciones distintas, se deshace toda la operación.
 3. En la fila de `partidas` guarda la versión 13, los dos cambios juntos y el resultado que ha calculado JavaScript. El resultado puede ser `null`, `azul`, `rojo` o `empate`. En los tres últimos casos se guarda `finalizada`.
-4. La respuesta HTTP y el evento de Realtime contienen la nueva versión y el par de cambios. `aplicarCambios` modifica esas posiciones en una copia de la matriz local. Las otras 98 casillas no viajan por la red.
+4. La respuesta HTTP y el evento de Realtime contienen la nueva versión y el par de cambios. `aplicarCambios` modifica esas posiciones en una copia de la matriz local. Las otras 79 casillas no viajan por la red.
 
 La columna `cambios` solo conserva la última jugada. La posición completa está en `casillas`. Así se puede recargar sin reconstruir un historial.
 
@@ -181,7 +183,7 @@ Las variables con prefijo `VITE_` son visibles al descargar el JavaScript. **Nun
 
 Las pruebas controlan la aleatoriedad y los temporizadores. Las que acceden a la red simulan `fetch` y `WebSocket`. Se pueden ejecutar sin cuenta ni conexión a Supabase. Los umbrales de líneas, funciones, ramas y sentencias son del 100 % **en cada módulo**. Solo se excluyen las vistas y la configuración de los archivos fuente. El informe de Vitest mide JavaScript. El SQL y el funcionamiento entre navegadores se comprueban por separado.
 
-En la ejecución de entrega pasaron **70 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (328/328), ramas (229/229), funciones (64/64) y líneas (271/271). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
+En la ejecución de entrega pasaron **72 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (326/326), ramas (237/237), funciones (67/67) y líneas (271/271). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
 
 [Captura de la terminal](docs/tests.png) · [Captura del informe de cobertura](docs/cobertura.png)
 
@@ -214,8 +216,8 @@ Referencias de despliegue en la [guía de CI/CD externa de Vercel](https://verce
 1. Abre dos navegadores o perfiles independientes. Dos pestañas del mismo perfil comparten la sesión. Registra dos cuentas, cierra sesión y vuelve a entrar.
 2. Crea una partida con la primera cuenta. Busca su nombre desde la segunda y pulsa **Unirse**. Comprueba que los obstáculos coinciden y que cada jugador solo selecciona su color.
 3. Mueve las fichas a la vez. Ante un conflicto de versión comprueba que las dos pantallas convergen. Recarga una de ellas y verifica que mantiene las posiciones y la fuerza.
-4. Acerca un 5 a un 3 y combate. Comprueba que el 5 se queda en su sitio con valor 4. Prueba también dos fichas iguales.
+4. Acerca un 5 a un 3 y combate. Comprueba que el 5 avanza con valor 2. Prueba también dos fichas iguales.
 5. Abre otra partida con otros dos usuarios. Verifica que los cambios no pasan de una sala a la otra. Termina una partida y vuelve a la sala para comprobar el ranking.
 6. Inicia una partida contra la máquina y pulsa **Nueva partida**. Comprueba que se recuperan las cinco fichas por equipo y que la clasificación online no cambia.
 
-Durante la verificación real se usaron cuatro cuentas temporales en dos salas de Supabase. Se comprobó un conflicto HTTP 409, una reconexión del WebSocket, la recuperación al recargar, la renovación de sesión, una victoria roja y un empate. El ranking registró ambos resultados una única vez. Al terminar se retiraron las cuentas y partidas de prueba.
+Con el tablero de 9 × 9 se comprobó en Supabase que ambas pantallas coincidían, que se podía conquistar la base y que el ranking y el resultado sobrevivían a la recarga. En la versión anterior se usaron cuatro cuentas temporales en dos salas de Supabase. Se comprobó un conflicto HTTP 409, una reconexión del WebSocket, la recuperación al recargar, la renovación de sesión, una victoria roja y un empate. El ranking registró ambos resultados una única vez. Al terminar se retiraron las cuentas y partidas de prueba.

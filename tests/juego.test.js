@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarCambios, conectado, destinos, nuevaPartida, proponer, resultadoFinal, resumen } from '../src/juego.js'
+import { aplicarCambios, baseEn, conectado, destinos, nuevaPartida, proponer, resultadoFinal, resumen } from '../src/juego.js'
 
 function duelo(azul, rojo) {
-  const tablero = Array.from({ length: 10 }, () => Array(10).fill(0))
+  const tablero = Array.from({ length: 9 }, () => Array(9).fill(0))
   tablero[0][0] = azul
   tablero[0][1] = -rojo
-  return { tablero, estado: 'en_curso' }
+  return { tablero, base_roja: 4, estado: 'en_curso' }
 }
 
 describe('Preparación', () => {
@@ -13,21 +13,27 @@ describe('Preparación', () => {
     let n = 1
     const azar = () => (n = (n * 16807) % 2147483647) / 2147483647
     for (let i = 0; i < 50; i++) {
-      const { tablero } = nuevaPartida(azar)
-      expect(tablero).toHaveLength(10)
-      expect(tablero.every(fila => fila.length === 10)).toBe(true)
+      const { tablero, base_roja } = nuevaPartida(azar)
+      expect(base_roja).toBeGreaterThanOrEqual(1)
+      expect(base_roja).toBeLessThanOrEqual(7)
+      expect(baseEn(base_roja, 0, base_roja)).toBe('rojo')
+      expect(baseEn(base_roja, 8, 8 - base_roja)).toBe('azul')
+      expect(tablero[0][base_roja]).toBe(0)
+      expect(tablero[8][8 - base_roja]).toBe(0)
+      expect(tablero).toHaveLength(9)
+      expect(tablero.every(fila => fila.length === 9)).toBe(true)
       const muros = tablero.flat().map(v => v === null)
-      expect(muros.filter(Boolean)).toHaveLength(12)
+      expect(muros.filter(Boolean)).toHaveLength(6)
       expect(muros).toEqual(muros.slice().reverse())
       expect(conectado(tablero)).toBe(true)
     }
   })
 
-  it('retira el par que dejaría aislada la casilla [2, 0]', () => {
-    const valores = [0, 10.1 / 39, 18.1 / 38]
+  it('retira el par que dejaría aislada la casilla [3, 0]', () => {
+    const valores = [0, 0, 9.1 / 21, 16.1 / 20]
     const { tablero } = nuevaPartida(() => valores.shift() ?? 0)
-    expect(tablero[3][0]).toBe(0)
-    expect(tablero[6][9]).toBe(0)
+    expect(tablero[4][0]).toBe(0)
+    expect(tablero[4][8]).toBe(0)
     expect(conectado(tablero)).toBe(true)
   })
 
@@ -45,8 +51,9 @@ describe('Preparación', () => {
     expect(partida.tablero).not.toEqual(anterior.tablero)
     expect(partida.resultado).toBeNull()
     expect(partida.estado).toBe('en_curso')
-    expect(partida.tablero[0].filter(Boolean)).toEqual([-5, -4, -3, -2, -1])
-    expect(partida.tablero[9].filter(Boolean)).toEqual([1, 2, 3, 4, 5])
+    expect(partida.tablero[1].filter(Boolean)).toEqual([-1, -2, -5, -4, -3])
+    expect(partida.tablero[7].filter(Boolean)).toEqual([3, 4, 5, 2, 1])
+    expect(partida.base_roja).not.toBe(anterior.base_roja)
     for (const jugador of ['azul', 'rojo']) {
       expect(resumen(partida.tablero, jugador)).toEqual({ fichas: 5, fuerza: 15 })
     }
@@ -94,28 +101,38 @@ describe('Movimiento', () => {
   })
 })
 
-describe('Combate y final', () => {
-  it.each([
-    [5, 3, [4, 0], 'azul'], [2, 4, [0, -3], 'rojo'], [3, 3, [0, 0], 'empate']
-  ])('%i contra %i da el mismo resultado en las dos direcciones', (a, r, casillas, resultado) => {
-    const partida = duelo(a, r)
-    for (const jugada of [
-      proponer(partida, 'azul', [0, 0], [0, 1]),
-      proponer(partida, 'rojo', [0, 1], [0, 0])
-    ]) {
-      const tablero = aplicarCambios(partida.tablero, jugada.cambios)
-      expect(tablero[0].slice(0, 2)).toEqual(casillas)
-      expect(jugada.resultado).toBe(resultado)
+describe('Combate y conquista', () => {
+  it.each([[5, 3, 2], [2, 4, -2], [3, 3, 0]])(
+    '%i contra %i deja la diferencia en el destino en ambas direcciones', (a, r, resto) => {
+      const partida = duelo(a, r)
+      partida.tablero[5][5] = r - a
+      const azul = proponer(partida, 'azul', [0, 0], [0, 1])
+      const rojo = proponer(partida, 'rojo', [0, 1], [0, 0])
+      expect(aplicarCambios(partida.tablero, azul.cambios)[0].slice(0, 2)).toEqual([0, resto])
+      expect(aplicarCambios(partida.tablero, rojo.cambios)[0].slice(0, 2)).toEqual([resto, 0])
+      expect(azul.resultado).toBe(resto === 0 ? 'empate' : null)
+      expect(rojo.resultado).toBe(azul.resultado)
     }
-  })
+  )
 
-  it('continúa si quedan fichas de ambos colores y permite romper la igualdad inicial de fuerza', () => {
-    const partida = duelo(4, 3)
+  it.each([['azul', 1, 0, 2], ['rojo', 7, 8, 6]])(
+    'el equipo %s puede conquistar con un 1 y no puede pisar su base', (equipo, fila, pared, columna) => {
+      const partida = nuevaPartida(() => 0.2)
+      const valor = equipo === 'azul' ? 1 : -1
+      partida.tablero[fila][columna] = valor
+      partida.tablero[8 - fila][8 - columna] = valor
+      expect(proponer(partida, equipo, [8 - fila, 8 - columna], [8 - pared, 8 - columna])).toBeNull()
+      const jugada = proponer(partida, equipo, [fila, columna], [pared, columna])
+      expect(jugada.resultado).toBe(equipo)
+      expect(aplicarCambios(partida.tablero, jugada.cambios)[pared][columna]).toBe(0)
+    }
+  )
+
+  it('solo empata cuando desaparecen todas las fichas', () => {
+    const partida = duelo(3, 3)
     partida.tablero[5][5] = -1
-    const { cambios } = proponer(partida, 'azul', [0, 0], [0, 1])
-    const tablero = aplicarCambios(partida.tablero, cambios)
-    expect(resultadoFinal(tablero)).toBeNull()
-    expect(resumen(tablero, 'azul').fuerza).toBe(3)
-    expect(resumen(tablero, 'rojo').fuerza).toBe(1)
+    partida.tablero[6][6] = 1
+    const jugada = proponer(partida, 'azul', [0, 0], [0, 1])
+    expect(resultadoFinal(aplicarCambios(partida.tablero, jugada.cambios))).toBeNull()
   })
 })

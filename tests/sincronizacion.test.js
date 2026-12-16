@@ -10,7 +10,7 @@ vi.mock('../src/partidas.js', async importar => ({
 }))
 
 const inicial = { ...nuevaPartida(() => 0), id: 'sala', version: 1, azul: 'a', rojo: 'b' }
-const cambios = [{ fila: 9, columna: 0, valor: 0 }, { fila: 9, columna: 1, valor: 1 }]
+const cambios = [{ fila: 7, columna: 8, valor: 0 }, { fila: 7, columna: 7, valor: 1 }]
 const avance = { id: 'sala', version: 2, cambios, rojo: 'b', estado: 'en_curso' }
 const mostrar = vi.fn()
 const avisar = vi.fn()
@@ -64,7 +64,7 @@ it('un doble clic y el eco de Realtime no duplican el movimiento', async () => {
   recibir(inicial)
   expect(guardarJugada).toHaveBeenCalledOnce()
   expect(mostrar).toHaveBeenCalledTimes(2)
-  expect(mostrar.mock.lastCall[0].tablero[9].slice(0, 3)).toEqual([0, 1, 2])
+  expect(mostrar.mock.lastCall[0].tablero[7].slice(6, 9)).toEqual([2, 1, 0])
   expect(recuperarPartida).toHaveBeenCalledOnce()
 })
 

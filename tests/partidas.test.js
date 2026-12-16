@@ -24,7 +24,7 @@ it('envía una sola matriz al crear la partida y solo el id al unirse', async ()
   expect(await crearPartida()).toBe('abc')
   const [ruta, peticion] = fetch.mock.calls[0]
   expect(ruta).toMatch(/rest\/v1\/rpc\/crear_partida$/)
-  expect(JSON.parse(peticion.body)).toEqual({ p_tablero: nuevaPartida().tablero })
+  expect(JSON.parse(peticion.body)).toEqual({ p_tablero: nuevaPartida().tablero, p_base_roja: 1 })
   fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
   await unirse('abc')
   expect(fetch.mock.calls[1][0]).toMatch(/rpc\/unirse$/)
@@ -54,7 +54,7 @@ it('pide solo partidas abiertas y el ranking conjuntamente', async () => {
   await expect(consultarInicio()).rejects.toThrow('sala')
 })
 
-const partida = { id: 'abc', azul: 'x', rojo: 'y', version: 3, estado: 'en_curso' }
+const partida = { id: 'abc', base_roja: 1, azul: 'x', rojo: 'y', version: 3, estado: 'en_curso' }
 const tablero = nuevaPartida(() => 0).tablero
 const casillas = tablero.flatMap((linea, fila) => linea.map((valor, columna) => ({ fila, columna, valor })))
 
@@ -70,6 +70,10 @@ it('rechaza partidas ajenas, inexistentes y tableros dañados', async () => {
     responder(filas)
     await expect(recuperarPartida('abc', 'x')).rejects.toThrow('participas')
   }
+  for (const base_roja of [null, 0, 8]) {
+    responder([{ ...partida, base_roja, casillas }])
+    await expect(recuperarPartida('abc', 'x')).rejects.toThrow('base')
+  }
   responder([{ ...partida, casillas: [] }])
   await expect(recuperarPartida('abc', 'x')).rejects.toThrow('incompleto')
   for (const cambio of [
@@ -84,7 +88,7 @@ it('rechaza partidas ajenas, inexistentes y tableros dañados', async () => {
 it('almacena solo el par afectado, la versión y el resultado en una única llamada', async () => {
   const final = tablero.map(fila => fila.map(() => 0))
   final[0][0] = 5
-  final[0][1] = -3
+  final[7][1] = -5
   const jugada = proponer({ ...partida, tablero: final }, 'azul', [0, 0], [0, 1])
   responder({ ...partida, version: 4, resultado: 'azul', estado: 'finalizada' })
   expect(await guardarJugada(partida, jugada)).toMatchObject({ resultado: 'azul', version: 4 })
@@ -93,6 +97,6 @@ it('almacena solo el par afectado, la versión y el resultado en una única llam
   expect(ruta).toMatch(/rpc\/guardar_jugada$/)
   expect(JSON.parse(peticion.body)).toEqual({
     p_id: 'abc', p_version: 3, p_resultado: 'azul',
-    p_cambios: [{ fila: 0, columna: 0, valor: 4 }, { fila: 0, columna: 1, valor: 0 }]
+    p_cambios: [{ fila: 0, columna: 0, valor: 0 }, { fila: 0, columna: 1, valor: 0 }]
   })
 })

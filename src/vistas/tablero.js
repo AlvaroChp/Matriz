@@ -1,6 +1,6 @@
-import { color, destinos, LADO } from '../juego.js'
+import { baseEn, color, destinos, LADO } from '../juego.js'
 
-const letras = 'ABCDEFGHIJ'
+const letras = 'ABCDEFGHI'
 
 // Los botones se crean una sola vez para conservar el foco al mover.
 export function crearTablero(contenedor, elegir) {
@@ -22,11 +22,19 @@ export function crearTablero(contenedor, elegir) {
       const c = i % LADO
       const valor = partida.tablero[f][c]
       const bando = color(valor)
+      const base = baseEn(partida.base_roja, f, c)
       const elegida = seleccion?.[0] === f && seleccion[1] === c
       const posible = opciones.some(([a, b]) => a === f && b === c)
       let texto = 'vacía'
       let tipo = (f + c) % 2 ? 'casilla' : 'casilla impar'
-      if (valor === null) {
+      if (base) {
+        tipo += ' base ' + base
+        texto = base === 'azul' ? 'base azul' : 'base roja'
+        if (partida.resultado && partida.resultado !== 'empate' && partida.resultado !== base) {
+          tipo += ' capturada'
+          texto += ', conquistada'
+        }
+      } else if (valor === null) {
         tipo += ' obstaculo'
         texto = 'obstáculo'
       } else if (bando) {
@@ -37,7 +45,7 @@ export function crearTablero(contenedor, elegir) {
       if (elegida) tipo += ' elegida'
       if (posible) {
         tipo += ' posible'
-        texto += bando ? ', combatir' : ', mover'
+        texto += base ? ', conquistar' : bando ? ', combatir' : ', mover'
       }
       boton.className = tipo
       boton.setAttribute('aria-label', letras[c] + (LADO - f) + ', ' + texto)

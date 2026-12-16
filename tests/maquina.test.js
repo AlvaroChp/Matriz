@@ -8,12 +8,13 @@ it('la máquina rodea el muro, se acerca y combate aunque el usuario no actúe',
   vi.useFakeTimers()
   let partida = nuevaPartida(() => 0)
   partida.tablero.forEach(fila => fila.fill(0))
-  partida.tablero[0].splice(0, 3, 5, null, -5)
+  partida.tablero[7].splice(5, 3, -5, null, 5)
+  partida.tablero[8][6] = null
   const parar = iniciarMaquina(() => partida, nueva => { partida = nueva })
   vi.advanceTimersByTime(INTERVALO_MAQUINA - 1)
-  expect(partida.tablero[0][2]).toBe(-5)
+  expect(partida.tablero[7][5]).toBe(-5)
   vi.advanceTimersByTime(1)
-  expect(partida.tablero[1][2]).toBe(-5)
+  expect(partida.tablero[6][5]).toBe(-5)
   expect(partida.estado).toBe('en_curso')
   vi.advanceTimersByTime(3 * INTERVALO_MAQUINA)
   expect(partida.resultado).toBe('empate')
@@ -23,12 +24,14 @@ it('la máquina rodea el muro, se acerca y combate aunque el usuario no actúe',
   parar()
 })
 
-it('prioriza el combate adyacente y descuenta solo un punto al ganador', () => {
+it('avanza por la defensa hasta la bandera y conserva su ubicación', () => {
   const partida = nuevaPartida(() => 0)
-  partida.tablero[0][0] = 2
+  partida.tablero[6][7] = -5
+  partida.tablero[7][7] = 2
   const siguiente = jugarLocal(partida, decidir(partida))
-  expect(siguiente.tablero[0].slice(0, 2)).toEqual([0, -4])
-  expect(partida.tablero[0][1]).toBe(-5)
+  expect(siguiente.tablero[7][7]).toBe(-3)
+  expect(siguiente.base_roja).toBe(1)
+  expect(decidir(siguiente).resultado).toBe('rojo')
 })
 
 it('al abandonar o reiniciar deja de actuar el intervalo anterior', () => {

@@ -1,5 +1,5 @@
-export const LADO = 10
-const PARES_OBSTACULOS = 6
+export const LADO = 9
+const PARES_OBSTACULOS = 3
 
 // Una coordenada es [fila, columna]. Las filas se cuentan de arriba abajo.
 export function vecinos([f, c]) {
@@ -37,15 +37,19 @@ export function conectado(tablero) {
 export function nuevaPartida(azar = Math.random) {
   const tablero = Array.from({ length: LADO }, () => Array(LADO).fill(0))
   const ultimo = LADO - 1
-  for (let i = 0; i < 5; i++) {
-    tablero[ultimo][2 * i] = i + 1
-    tablero[0][ultimo - 2 * i] = -(i + 1)
-  }
+  const base_roja = 1 + Math.floor(azar() * (LADO - 2))
+  const fuerzas = [1, 2, 5, 4, 3]
+  fuerzas.forEach((fuerza, i) => {
+    tablero[1][2 * i] = -fuerza
+    tablero[ultimo - 1][ultimo - 2 * i] = fuerza
+  })
 
   // Probamos pares con simetría de giro de 180º, sin repetir candidatos.
   const candidatos = []
-  for (let f = 1; f < LADO / 2; f++) {
-    for (let c = 0; c < LADO; c++) candidatos.push([f, c])
+  for (let f = 2; f <= 4; f++) {
+    // En la fila central basta media fila. El centro no tiene pareja.
+    const columnas = f === 4 ? 4 : LADO
+    for (let c = 0; c < columnas; c++) candidatos.push([f, c])
   }
   let pares = 0
   while (pares < PARES_OBSTACULOS) {
@@ -55,7 +59,7 @@ export function nuevaPartida(azar = Math.random) {
     if (conectado(tablero)) pares++
     else tablero[f][c] = tablero[ultimo - f][ultimo - c] = 0
   }
-  return { tablero, estado: 'en_curso', resultado: null }
+  return { tablero, base_roja, estado: 'en_curso', resultado: null }
 }
 
 export function resumen(tablero, jugador) {
@@ -66,22 +70,24 @@ export function resumen(tablero, jugador) {
   }
 }
 
-export function resultadoFinal(tablero) {
-  const hayAzul = resumen(tablero, 'azul').fichas > 0
-  const hayRojo = resumen(tablero, 'rojo').fichas > 0
-  if (hayAzul && hayRojo) return null
-  if (hayAzul) return 'azul'
-  if (hayRojo) return 'rojo'
-  return 'empate'
+// Solo se sortea la columna roja. La azul es su reflejo en la otra pared.
+export function baseEn(base_roja, fila, columna) {
+  if (fila === 0 && columna === base_roja) return 'rojo'
+  if (fila === LADO - 1 && columna === LADO - 1 - base_roja) return 'azul'
+  return null
 }
 
-export function destinos({ tablero, estado }, jugador, origen) {
+export function resultadoFinal(tablero) {
+  return tablero.flat().some(valor => color(valor)) ? null : 'empate'
+}
+
+export function destinos({ tablero, estado, base_roja }, jugador, origen) {
   if (estado !== 'en_curso' || !dentro(origen)) return []
   const [f, c] = origen
   if (!jugador || color(tablero[f][c]) !== jugador) return []
   return vecinos(origen).filter(([fila, columna]) => {
     const valor = tablero[fila][columna]
-    return valor !== null && color(valor) !== jugador
+    return valor !== null && color(valor) !== jugador && baseEn(base_roja, fila, columna) !== jugador
   })
 }
 
@@ -93,19 +99,16 @@ export function proponer(partida, jugador, origen, [f, c]) {
   const [fila, columna] = origen
   const atacante = partida.tablero[fila][columna]
   const defensor = partida.tablero[f][c]
-  let inicio = 0
-  let fin = atacante
-  if (defensor !== 0) {
-    // Al restar el signo, tanto una ficha azul como una roja pierden un punto.
-    inicio = Math.abs(atacante) > Math.abs(defensor) ? atacante - Math.sign(atacante) : 0
-    fin = Math.abs(defensor) > Math.abs(atacante) ? defensor - Math.sign(defensor) : 0
-  }
+  const conquista = baseEn(partida.base_roja, f, c) !== null
+  // Los signos contrarios hacen la resta. El superviviente siempre queda
+  // en el destino. Entrar en la base termina la partida y la deja vacía.
+  const fin = conquista ? 0 : atacante + defensor
   const cambios = [
-    { fila, columna, valor: inicio },
+    { fila, columna, valor: 0 },
     { fila: f, columna: c, valor: fin }
   ]
   const tablero = aplicarCambios(partida.tablero, cambios)
-  return { cambios, resultado: resultadoFinal(tablero) }
+  return { cambios, resultado: conquista ? jugador : resultadoFinal(tablero) }
 }
 
 export function aplicarCambios(tablero, cambios) {

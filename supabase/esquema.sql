@@ -11,6 +11,7 @@ create table public.perfiles (
 
 create table public.partidas (
   id uuid primary key default gen_random_uuid(),
+  base_roja smallint not null check (base_roja between 1 and 7),
   creada timestamptz not null default now(),
   azul uuid not null references public.perfiles(id),
   rojo uuid references public.perfiles(id),
@@ -28,8 +29,8 @@ create index partidas_abiertas on public.partidas(creada) where estado <> 'final
 
 create table public.casillas (
   partida_id uuid references public.partidas(id) on delete cascade,
-  fila smallint check (fila between 0 and 9),
-  columna smallint check (columna between 0 and 9),
+  fila smallint check (fila between 0 and 8),
+  columna smallint check (columna between 0 and 8),
   valor smallint check (valor between -5 and 5), -- null representa un obstáculo
   primary key (partida_id, fila, columna)
 );
@@ -61,19 +62,19 @@ create trigger matriz_alta after insert on auth.users
   for each row when (new.raw_user_meta_data->>'matriz' = 'true')
   execute function matriz_privado.crear_perfil();
 
-create function matriz_privado.crear_partida(p_tablero jsonb) returns uuid
+create function matriz_privado.crear_partida(p_tablero jsonb, p_base_roja integer) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   partida uuid;
 begin
   if auth.uid() is null then raise insufficient_privilege; end if;
-  insert into public.partidas(azul) values (auth.uid()) returning id into partida;
+  insert into public.partidas(azul, base_roja) values (auth.uid(), p_base_roja) returning id into partida;
   -- WITH ORDINALITY numera desde 1. La matriz de JavaScript empieza en 0.
   insert into public.casillas(partida_id, fila, columna, valor)
     select partida, f - 1, c - 1, v::smallint
     from jsonb_array_elements(p_tablero) with ordinality as filas(datos, f)
     cross join lateral jsonb_array_elements_text(datos) with ordinality as columnas(v, c);
-  if (select count(*) from public.casillas where partida_id = partida) <> 100 then
+  if (select count(*) from public.casillas where partida_id = partida) <> 81 then
     raise exception 'Matriz incompleta';
   end if;
   return partida;
@@ -150,8 +151,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Entradas REST de tipo invoker. Se conceden solo los permisos necesarios.
-create function public.crear_partida(p_tablero jsonb) returns uuid
-language sql set search_path = '' as $$ select matriz_privado.crear_partida(p_tablero) $$;
+create function public.crear_partida(p_tablero jsonb, p_base_roja integer) returns uuid
+language sql set search_path = '' as $$ select matriz_privado.crear_partida(p_tablero, p_base_roja) $$;
 create function public.unirse(p_id uuid) returns void
 language sql set search_path = '' as $$ select matriz_privado.unirse(p_id) $$;
 create function public.guardar_jugada(p_id uuid, p_version integer, p_cambios jsonb, p_resultado text)
