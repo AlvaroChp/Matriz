@@ -4,6 +4,13 @@ import { conectarPartida } from '../sincronizacion.js'
 import { crearTablero } from './tablero.js'
 import { icono } from './iconos.js'
 
+const direcciones = {
+  w: [-1, 0], arrowup: [-1, 0],
+  s: [1, 0], arrowdown: [1, 0],
+  a: [0, -1], arrowleft: [0, -1],
+  d: [0, 1], arrowright: [0, 1]
+}
+
 function panel(bando, maquina) {
   return `<section class="jugador ${bando}">
     <div class="identidad">
@@ -54,11 +61,17 @@ export function mostrarPartida(pagina, usuario, id) {
   let partida, seleccion, conexion, parar
   let jugador = 'azul'
   let aviso = ''
-  let enviando = false
+  let destinoPendiente = null
 
   function mostrar(nueva) {
     partida = nueva
     if (!local) jugador = usuario.id === partida.azul ? 'azul' : 'rojo'
+    // La selección avanza solo al confirmarse el paso. En combate,
+    // la ficha ganadora sigue en su casilla original.
+    if (destinoPendiente) {
+      const [f, c] = destinoPendiente
+      if (color(partida.tablero[f][c]) === jugador) seleccion = destinoPendiente
+    }
     if (partida.estado === 'finalizada') seleccion = null
     if (seleccion && color(partida.tablero[seleccion[0]][seleccion[1]]) !== jugador) seleccion = null
     for (const bando of ['azul', 'rojo']) {
@@ -77,8 +90,8 @@ export function mostrarPartida(pagina, usuario, id) {
     const final = partida.estado === 'finalizada'
     estado.textContent = espera ? 'Esperando rival' : final ? 'Finalizada' : 'En curso'
     estado.classList.toggle('inactiva', espera || final)
-    let texto = 'Selecciona una ficha de tu equipo y después una casilla adyacente.'
-    if (seleccion) texto = 'Elige una casilla marcada para mover o combatir.'
+    let texto = 'Selecciona una ficha y muévela con WASD, las flechas o un clic.'
+    if (seleccion) texto = 'Usa WASD, las flechas o una casilla marcada para mover o combatir.'
     if (espera) texto = 'El tablero se activará cuando se una otro jugador.'
     if (final) {
       parar?.()
@@ -89,24 +102,34 @@ export function mostrarPartida(pagina, usuario, id) {
     consejo.textContent = final ? texto : aviso || texto
   }
 
-  async function elegir(posicion) {
-    if (!partida || partida.estado !== 'en_curso' || enviando) return
+  function elegir(posicion) {
+    if (partida?.estado !== 'en_curso' || destinoPendiente) return
     const [f, c] = posicion
     if (color(partida.tablero[f][c]) === jugador) {
       seleccion = seleccion?.[0] === f && seleccion[1] === c ? null : posicion
       mostrar(partida)
-    } else if (seleccion) {
-      const jugada = proponer(partida, jugador, seleccion, posicion)
-      if (!jugada) return
-      seleccion = null
+    } else if (seleccion) mover(posicion)
+  }
+
+  async function mover(posicion) {
+    const jugada = proponer(partida, jugador, seleccion, posicion)
+    if (!jugada) return
+    destinoPendiente = posicion
+    try {
       if (local) mostrar(jugarLocal(partida, jugada))
-      else {
-        enviando = true
-        pintar(partida, jugador, null)
-        await conexion.enviar(jugada)
-        enviando = false
-      }
+      else await conexion.enviar(jugada)
+    } finally {
+      destinoPendiente = null
     }
+  }
+
+  function pulsarTecla(evento) {
+    if (!seleccion || evento.ctrlKey || evento.altKey || evento.metaKey || evento.isComposing) return
+    if (evento.target.closest('input, textarea, select, [contenteditable], dialog')) return
+    const paso = direcciones[evento.key.toLowerCase()]
+    if (!paso) return
+    evento.preventDefault()
+    if (!destinoPendiente) mover([seleccion[0] + paso[0], seleccion[1] + paso[1]])
   }
 
   function comenzar() {
@@ -127,7 +150,9 @@ export function mostrarPartida(pagina, usuario, id) {
       if (partida) mostrar(partida)
     })
   }
+  document.addEventListener('keydown', pulsarTecla)
   return () => {
+    document.removeEventListener('keydown', pulsarTecla)
     parar?.()
     conexion?.cerrar()
   }

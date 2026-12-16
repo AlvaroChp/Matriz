@@ -33,7 +33,7 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 ## Cómo se juega
 
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
-- Selecciona una ficha propia y después una casilla marcada. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
+- Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
 - Si eliges una casilla ocupada por el rival, se produce un combate. **La ficha mayor pierde exactamente un punto y se queda donde estaba.** La menor desaparece. Si son iguales, desaparecen las dos.
 - Los dos jugadores pueden actuar en cualquier momento. No hay turnos, tiempo de recarga ni límite de duración.
 - Gana quien se queda con fichas cuando el otro ya no tiene ninguna. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
