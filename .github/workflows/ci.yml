@@ -22,9 +22,37 @@ jobs:
       - name: Tests, cobertura por archivo y compilación
         run: npm run check
 
+      - name: Preparar la web para GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DESTINO != 'vercel'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ secrets.VITE_SUPABASE_KEY }}
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_KEY"
+          npm run build -- --base="/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DESTINO != 'vercel'
+        with:
+          path: dist
+
+  pages:
+    needs: pruebas
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DESTINO != 'vercel'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
   produccion:
     needs: pruebas
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DESTINO == 'vercel'
     runs-on: ubuntu-latest
     environment: production
     env:

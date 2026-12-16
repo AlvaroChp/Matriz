@@ -1,5 +1,7 @@
 # Matriz
 
+[Jugar en línea](https://alvarochp.github.io/Matriz/#registro) · [Iniciar sesión](https://alvarochp.github.io/Matriz/#acceso) · [Jugar contra la máquina](https://alvarochp.github.io/Matriz/)
+
 Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores se enfrentan en un tablero de 9 × 9. Cada uno controla cinco fichas. Para ganar hay que entrar en la base rival con cualquier ficha.
 
 La página se puede abrir sin cuenta para jugar contra la máquina. Con una cuenta de Matriz se puede crear una partida, entrar en la de un compañero, volver a una partida abierta y consultar el ranking.
@@ -187,17 +189,21 @@ En la ejecución de entrega pasaron **72 pruebas de 6 archivos**. La cobertura f
 
 [Captura de la terminal](docs/tests.png) · [Captura del informe de cobertura](docs/cobertura.png)
 
-## Publicar con GitHub Actions y Vercel
+## Publicar con GitHub Actions
 
-El repositorio incluye [el flujo de Actions](.github/workflows/ci.yml). Se ejecuta en cada envío de cambios y cada pull request. El trabajo `pruebas` obtiene el código, prepara Node 24, instala con `npm ci` y ejecuta `npm run check`. El trabajo `produccion` declara `needs: pruebas` y solo se ejecuta tras un envío correcto a `main`.
+El repositorio incluye [el flujo de Actions](.github/workflows/ci.yml). Se ejecuta en cada envío de cambios y cada pull request. El trabajo `pruebas` obtiene el código, prepara Node 24, instala con `npm ci` y ejecuta `npm run check`. Solo se publica tras superar las comprobaciones en un envío a `main`. Los dos destinos son excluyentes y dependen de `pruebas` mediante `needs`.
 
-### Preparación manual
+### GitHub Pages (destino actual)
+
+En **Settings → Pages**, selecciona **GitHub Actions**. Guarda `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY` como secretos de Actions. La compilación utiliza la ruta del repositorio y el trabajo `pages` publica únicamente el contenido de `dist/`. Los valores públicos de Supabase se incluyen en el JavaScript.
+
+### Vercel como alternativa
 
 1. Crea un repositorio vacío en GitHub. Habilita GitHub Actions. Usa `main` como rama principal. Conserva `package-lock.json` y la carpeta `.github`.
 2. En Vercel crea o vincula un proyecto **sin conectarlo directamente a Git**. Puedes usar `npx vercel@69.2.0 link` en la carpeta local. La vinculación guarda los identificadores `orgId` y `projectId` en `.vercel/project.json`. Si el proyecto ya tenía una integración Git, desconéctala. [vercel.json](vercel.json) también establece `git.deploymentEnabled` en `false`.
 3. Configura las dos variables públicas de Supabase en el entorno **Production** de Vercel. El comando de instalación es `npm ci`, el de compilación es `npm run build` y la salida es `dist`.
 4. Crea un token de Vercel para el equipo correspondiente. En GitHub entra en **Settings → Secrets and variables → Actions** y guarda `VERCEL_TOKEN`, `VERCEL_ORG_ID` y `VERCEL_PROJECT_ID`. Si usas secretos del entorno `production`, limita ese entorno a `main`.
-5. Si el repositorio local aún no tiene remoto, sustituye la dirección en el siguiente comando por la de tu repositorio vacío y envía la rama.
+5. Para cambiar el destino de Pages a Vercel, crea la variable de Actions `DESTINO` con valor `vercel`. Si el repositorio local aún no tiene remoto, sustituye la dirección en el siguiente comando por la de tu repositorio vacío y envía la rama.
 
 ```bash
 git remote add origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git
@@ -205,7 +211,7 @@ git push -u origin main
 ```
 
 6. Después de la primera ejecución, configura una regla de protección de `main` que exija la comprobación `pruebas` antes de fusionar cambios. Revisa que no haya otro flujo de publicación, webhook o despliegue directo desde Git que se salte este proceso.
-7. Comprueba en Actions que terminan los dos trabajos. El segundo descarga la configuración de producción con `vercel pull`, construye el mismo commit con `vercel build --prod` y publica la salida verificada con `vercel deploy --prebuilt --prod`. La URL aparece en el registro del despliegue. Añádela a las URL de Auth si utilizas confirmación por correo.
+7. Comprueba en Actions que terminan `pruebas` y `produccion`. El segundo descarga la configuración de producción con `vercel pull`, construye el mismo commit con `vercel build --prod` y publica la salida verificada con `vercel deploy --prebuilt --prod`. La URL aparece en el registro del despliegue. Añádela a las URL de Auth si utilizas confirmación por correo.
 
 El hook local se activa por cada clon con `npm run hooks`. Ejecuta `npm run check` antes de subir cambios. Aunque alguien omita el hook, la comprobación remota sigue ejecutándose. Para mantener este proceso, reserva el despliegue de producción al flujo de Actions y limita los permisos de publicación manual en Vercel.
 
