@@ -1,0 +1,78 @@
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  width: 100%;
+  aspect-ratio: 1;
+  gap: .68%;
+  padding: 1.8%;
+  border-radius: 3.2%;
+  border: 1px solid #39394e;
+  background: #10101e;
+  box-shadow: 0 16px 48px #06061150, inset 0 1px #ffffff08;
+  container-type: inline-size;
+  touch-action: manipulation;
+  user-select: none;
+}
+.casilla {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #292a40;
+  border-radius: 12%;
+  padding: 0;
+  border: 0;
+  box-shadow: inset 0 1px #ffffff07;
+}
+.casilla.impar { background: #25263b }
+.obstaculo::before {
+  content: '';
+  position: absolute;
+  inset: 5% 5% 10%;
+  background: repeating-linear-gradient(-45deg, #575970 0 .85cqw, #4a4b64 .85cqw 1.7cqw);
+  border-radius: 13%;
+  border: 1px solid #696b84;
+  box-shadow: inset 0 1px #ffffff26, 0 .45cqw #393950, 0 .6cqw .5cqw #07081c50;
+}
+.azul { --claro: #6eaaff; --centro: #367dfd; --oscuro: #215fe2; --base: #153faa }
+.rojo { --claro: #ff938e; --centro: #ff5b64; --oscuro: #f34252; --base: #b32946 }
+.ficha {
+  position: absolute;
+  inset: 8% 10% 12%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 4cqw;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px #15133a55;
+  background: linear-gradient(160deg, var(--claro) -25%, var(--centro) 46%, var(--oscuro));
+  box-shadow: inset 0 .28cqw .1cqw #ffffff50, inset 0 0 0 .2cqw #ffffff32,
+    0 .52cqw var(--base), 0 .75cqw .7cqw #09091dab;
+}
+.ficha::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border: .2cqw solid #ffffff36;
+  border-radius: 50%;
+}
+.propia, .posible { cursor: pointer }
+.propia:hover .ficha, .posible:hover { filter: brightness(1.2) }
+.casilla.elegida { background: #494069; box-shadow: inset 0 0 0 .42cqw #c3aeff }
+.casilla.posible { background: #3a385a }
+.posible::after {
+  content: '';
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  background: #b49bff;
+  border-radius: 50%;
+}
+.posible:has(.ficha)::after {
+  width: 92%;
+  height: 92%;
+  background: none;
+  border: .38cqw dashed #fff;
+}
