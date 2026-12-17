@@ -4,6 +4,8 @@ import { conectarPartida } from '../sincronizacion.js'
 import { crearTablero } from './tablero.js'
 import { icono } from './iconos.js'
 
+const INTERVALO_MOVIMIENTO_MS = 500
+
 const direcciones = {
   w: [-1, 0], arrowup: [-1, 0],
   s: [1, 0], arrowdown: [1, 0],
@@ -62,6 +64,7 @@ export function mostrarPartida(pagina, usuario, id) {
   let jugador = 'azul'
   let aviso = ''
   let destinoPendiente = null
+  let siguienteMovimiento = 0
 
   function mostrar(nueva) {
     partida = nueva
@@ -113,8 +116,11 @@ export function mostrarPartida(pagina, usuario, id) {
   }
 
   async function mover(posicion) {
+    const ahora = performance.now()
+    if (ahora < siguienteMovimiento) return
     const jugada = proponer(partida, jugador, seleccion, posicion)
     if (!jugada) return
+    siguienteMovimiento = ahora + INTERVALO_MOVIMIENTO_MS
     destinoPendiente = posicion
     try {
       if (local) mostrar(jugarLocal(partida, jugada))
@@ -130,12 +136,14 @@ export function mostrarPartida(pagina, usuario, id) {
     const paso = direcciones[evento.key.toLowerCase()]
     if (!paso) return
     evento.preventDefault()
-    if (!destinoPendiente) mover([seleccion[0] + paso[0], seleccion[1] + paso[1]])
+    if (evento.repeat || destinoPendiente) return
+    mover([seleccion[0] + paso[0], seleccion[1] + paso[1]])
   }
 
   function comenzar() {
     parar?.()
     seleccion = null
+    siguienteMovimiento = 0
     mostrar(nuevaPartida())
     parar = iniciarMaquina(() => partida, mostrar)
   }

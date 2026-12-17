@@ -1,6 +1,6 @@
 # Matriz
 
-[Jugar en línea](https://alvarochp.github.io/Matriz/#registro) · [Iniciar sesión](https://alvarochp.github.io/Matriz/#acceso) · [Jugar contra la máquina](https://alvarochp.github.io/Matriz/)
+[Jugar en línea](https://matriz-sigma-rust.vercel.app/#registro) · [Iniciar sesión](https://matriz-sigma-rust.vercel.app/#acceso) · [Jugar contra la máquina](https://matriz-sigma-rust.vercel.app/)
 
 Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores se enfrentan en un tablero de 9 × 9. Cada uno controla cinco fichas. Para ganar hay que entrar en la base rival con cualquier ficha.
 
@@ -37,7 +37,7 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
 - Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, desaparecen las dos.
-- Los dos jugadores pueden actuar en cualquier momento. No hay turnos, tiempo de recarga ni límite de duración.
+- Los dos jugadores pueden actuar a la vez, sin turnos ni límite de duración. El cliente deja pasar al menos 500 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
 - Gana quien llega a la bandera rival. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |
@@ -191,19 +191,15 @@ En la ejecución de entrega pasaron **72 pruebas de 6 archivos**. La cobertura f
 
 ## Publicar con GitHub Actions
 
-El repositorio incluye [el flujo de Actions](.github/workflows/ci.yml). Se ejecuta en cada envío de cambios y cada pull request. El trabajo `pruebas` obtiene el código, prepara Node 24, instala con `npm ci` y ejecuta `npm run check`. Solo se publica tras superar las comprobaciones en un envío a `main`. Los dos destinos son excluyentes y dependen de `pruebas` mediante `needs`.
+El repositorio incluye [el flujo de Actions](.github/workflows/ci.yml). Se ejecuta en cada envío de cambios y cada pull request. El trabajo `pruebas` obtiene el código, prepara Node 24, instala con `npm ci` y ejecuta `npm run check`. Cuando se habilita el despliegue por Actions, el trabajo `produccion` publica en Vercel tras superar las comprobaciones en un envío a `main`.
 
-### GitHub Pages (destino actual)
-
-En **Settings → Pages**, selecciona **GitHub Actions**. Guarda `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY` como secretos de Actions. La compilación utiliza la ruta del repositorio y el trabajo `pages` publica únicamente el contenido de `dist/`. Los valores públicos de Supabase se incluyen en el JavaScript.
-
-### Vercel como alternativa
+### Vercel
 
 1. Crea un repositorio vacío en GitHub. Habilita GitHub Actions. Usa `main` como rama principal. Conserva `package-lock.json` y la carpeta `.github`.
 2. En Vercel crea o vincula un proyecto **sin conectarlo directamente a Git**. Puedes usar `npx vercel@69.2.0 link` en la carpeta local. La vinculación guarda los identificadores `orgId` y `projectId` en `.vercel/project.json`. Si el proyecto ya tenía una integración Git, desconéctala. [vercel.json](vercel.json) también establece `git.deploymentEnabled` en `false`.
 3. Configura las dos variables públicas de Supabase en el entorno **Production** de Vercel. El comando de instalación es `npm ci`, el de compilación es `npm run build` y la salida es `dist`.
 4. Crea un token de Vercel para el equipo correspondiente. En GitHub entra en **Settings → Secrets and variables → Actions** y guarda `VERCEL_TOKEN`, `VERCEL_ORG_ID` y `VERCEL_PROJECT_ID`. Si usas secretos del entorno `production`, limita ese entorno a `main`.
-5. Para cambiar el destino de Pages a Vercel, crea la variable de Actions `DESTINO` con valor `vercel`. Si el repositorio local aún no tiene remoto, sustituye la dirección en el siguiente comando por la de tu repositorio vacío y envía la rama.
+5. Para activar el despliegue en Vercel desde Actions, crea la variable de Actions `DESTINO` con valor `vercel`. Si el repositorio local aún no tiene remoto, sustituye la dirección en el siguiente comando por la de tu repositorio vacío y envía la rama.
 
 ```bash
 git remote add origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git
