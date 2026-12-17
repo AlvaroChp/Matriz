@@ -69,8 +69,7 @@ export function mostrarPartida(pagina, usuario, id) {
   function mostrar(nueva) {
     partida = nueva
     if (!local) jugador = usuario.id === partida.azul ? 'azul' : 'rojo'
-    // La selección avanza solo al confirmarse el paso. En combate,
-    // la ficha ganadora sigue en su casilla original.
+    // La selección avanza si la ficha propia sobrevive en el destino confirmado.
     if (destinoPendiente) {
       const [f, c] = destinoPendiente
       if (color(partida.tablero[f][c]) === jugador) seleccion = destinoPendiente
@@ -93,7 +92,7 @@ export function mostrarPartida(pagina, usuario, id) {
     const final = partida.estado === 'finalizada'
     estado.textContent = espera ? 'Esperando rival' : final ? 'Finalizada' : 'En curso'
     estado.classList.toggle('inactiva', espera || final)
-    let texto = jugador === 'azul' ? 'Llega a la bandera roja.' : 'Llega a la bandera azul.'
+    let texto = 'Captura la bandera o elimina todas las fichas rivales.'
     texto += ' Selecciona una ficha y usa WASD, flechas o clic.'
     if (seleccion) texto = 'Usa WASD, las flechas o una casilla marcada para mover o combatir.'
     if (espera) texto = 'El tablero se activará cuando se una otro jugador.'

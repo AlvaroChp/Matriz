@@ -2,7 +2,7 @@
 
 [Jugar en línea](https://matriz-sigma-rust.vercel.app/#registro) · [Iniciar sesión](https://matriz-sigma-rust.vercel.app/#acceso) · [Jugar contra la máquina](https://matriz-sigma-rust.vercel.app/)
 
-Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores se enfrentan en un tablero de 9 × 9. Cada uno controla cinco fichas. Para ganar hay que entrar en la base rival con cualquier ficha.
+Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores se enfrentan en un tablero de 9 × 9. Cada uno controla cinco fichas. Se gana al entrar en la base rival o al quedar como único equipo con fichas.
 
 La página se puede abrir sin cuenta para jugar contra la máquina. Con una cuenta de Matriz se puede crear una partida, entrar en la de un compañero, volver a una partida abierta y consultar el ranking.
 
@@ -46,7 +46,7 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
 - Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, desaparecen las dos.
 - Los dos jugadores pueden actuar a la vez, sin turnos ni límite de duración. El cliente deja pasar al menos 250 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
-- Gana quien llega a la bandera rival. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
+- Gana quien llega a la bandera rival o conserva fichas cuando el rival pierde la última. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ El navegador utiliza HTML, CSS y módulos de JavaScript nativo. Vite sirve los a
 | Archivo | Responsabilidad |
 | --- | --- |
 | [index.html](index.html) | Cabecera, ayuda y contenedor de las pantallas |
-| [src/juego.js](src/juego.js) | `nuevaPartida` genera la matriz. `destinos` valida las opciones. `proponer` resuelve la jugada. `resultadoFinal` detecta el empate y `resumen` cuenta las fichas y suma su fuerza. |
+| [src/juego.js](src/juego.js) | `nuevaPartida` genera la matriz. `destinos` valida las opciones. `proponer` resuelve la jugada. `resultadoFinal` detecta la eliminación o el empate y `resumen` cuenta las fichas y suma su fuerza. |
 | [src/maquina.js](src/maquina.js) | `decidir` elige la acción del rival. `iniciarMaquina` controla el intervalo. `jugarLocal` aplica una propuesta. |
 | [src/config.js](src/config.js) y [vite.config.js](vite.config.js) | Configuración pública y comprobación del tipo de clave |
 | [src/auth.js](src/auth.js) | Peticiones HTTP, altas, acceso, sesión y salida |
@@ -173,7 +173,11 @@ En `proponer` la línea clave es `const fin = conquista ? 0 : atacante + defenso
 | Roja `-3` | Azul `3` | `0` | Desaparecen las dos |
 | Roja `-1` | Base azul vacía | `0` | Gana el rojo y la bandera queda libre |
 
-`destinos` ya ha excluido la base propia. Por tanto, si `baseEn` detecta una bandera en el destino permitido, `proponer` devuelve el color del atacante como resultado. Para cualquier otro destino, `resultadoFinal` aplana el tablero con `flat()` y usa `some` para buscar alguna ficha. **Si solo queda un equipo, todavía debe llegar a la bandera.** El empate se produce cuando no queda ninguna ficha. `resumen` calcula por separado las estadísticas de cada color y usa el valor absoluto para sumar la fuerza de las rojas.
+`destinos` ya ha excluido la base propia. Por tanto, si `baseEn` detecta una bandera en el destino permitido, `proponer` devuelve el color del atacante como resultado. Para cualquier otro destino, `resultadoFinal` aplana el tablero con `flat()` y usa `some` para buscar valores positivos y negativos. Si quedan ambos colores, la partida continúa. Si queda uno, ese equipo gana inmediatamente, incluso si estaba defendiendo. Si no queda ninguno, hay empate.
+
+**¿Puede darse la eliminación con el reparto actual?** Ambos equipos empiezan con 15 puntos y en cada combate pierden la misma cantidad, la fuerza de la ficha menor. Por tanto, antes de conquistar una base sus totales siempre coinciden. En partidas normales solo se puede ganar por conquista o empatar por eliminación simultánea. Las pruebas de victoria por eliminación parten de posiciones con fuerzas desiguales.
+
+`resumen` calcula por separado las estadísticas de cada color y usa el valor absoluto para sumar la fuerza de las rojas.
 
 ### Cómo elige la máquina
 
@@ -342,7 +346,7 @@ Los 250 ms son un mínimo del cliente. En línea también influye el tiempo de c
 
 Las pruebas controlan la aleatoriedad y los temporizadores. Las que acceden a la red simulan `fetch` y `WebSocket`. Se pueden ejecutar sin cuenta ni conexión a Supabase. Los umbrales de líneas, funciones, ramas y sentencias son del 100 % **en cada módulo**. Solo se excluyen las vistas y la configuración de los archivos fuente. El informe de Vitest mide JavaScript. El SQL y el funcionamiento entre navegadores se comprueban por separado.
 
-En la ejecución de entrega pasaron **74 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (330/330), ramas (237/237), funciones (69/69) y líneas (275/275). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
+En la ejecución de entrega pasaron **77 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (338/338), ramas (243/243), funciones (70/70) y líneas (280/280). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
 
 [Captura de la terminal](docs/tests.png) · [Captura del informe de cobertura](docs/cobertura.png)
 

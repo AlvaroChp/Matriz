@@ -128,6 +128,21 @@ describe('Combate y conquista', () => {
     }
   )
 
+  it.each([[5, 3, 'azul'], [2, 4, 'rojo']])(
+    'gana el único equipo con fichas tras %i contra %i, ataque quien ataque', (a, r, ganador) => {
+      const partida = duelo(a, r)
+      partida.tablero[4][4] = null
+      expect(proponer(partida, 'azul', [0, 0], [0, 1]).resultado).toBe(ganador)
+      expect(proponer(partida, 'rojo', [0, 1], [0, 0]).resultado).toBe(ganador)
+    }
+  )
+
+  it('si desaparecen las dos fichas del combate gana el equipo que conserva otra', () => {
+    const partida = duelo(3, 3)
+    partida.tablero[4][4] = -1
+    expect(proponer(partida, 'azul', [0, 0], [0, 1]).resultado).toBe('rojo')
+  })
+
   it('solo empata cuando desaparecen todas las fichas', () => {
     const partida = duelo(3, 3)
     partida.tablero[5][5] = -1

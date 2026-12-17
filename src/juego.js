@@ -78,7 +78,12 @@ export function baseEn(base_roja, fila, columna) {
 }
 
 export function resultadoFinal(tablero) {
-  return tablero.flat().some(valor => color(valor)) ? null : 'empate'
+  const fichas = tablero.flat()
+  const azul = fichas.some(valor => valor > 0)
+  const rojo = fichas.some(valor => valor < 0)
+  if (azul && rojo) return null
+  if (azul) return 'azul'
+  return rojo ? 'rojo' : 'empate'
 }
 
 export function destinos({ tablero, estado, base_roja }, jugador, origen) {
