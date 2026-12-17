@@ -38,7 +38,7 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
 - Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, desaparecen las dos.
-- Los dos jugadores pueden actuar a la vez, sin turnos ni límite de duración. El cliente deja pasar al menos 500 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
+- Los dos jugadores pueden actuar a la vez, sin turnos ni límite de duración. El cliente deja pasar al menos 250 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
 - Gana quien llega a la bandera rival. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |

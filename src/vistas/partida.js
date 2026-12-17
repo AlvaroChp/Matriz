@@ -4,7 +4,7 @@ import { conectarPartida } from '../sincronizacion.js'
 import { crearTablero } from './tablero.js'
 import { icono } from './iconos.js'
 
-const INTERVALO_MOVIMIENTO_MS = 500
+const INTERVALO_MOVIMIENTO_MS = 250
 
 const direcciones = {
   w: [-1, 0], arrowup: [-1, 0],
