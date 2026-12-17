@@ -6,8 +6,8 @@ const incorrecta = 'El servidor ha enviado una respuesta incorrecta.'
 const mensajes = {
   invalid_credentials: 'El correo o la contraseña no son correctos.',
   email_not_confirmed: 'Confirma tu correo antes de iniciar sesión.',
-  email_exists: 'Ya existe una cuenta con ese correo.',
-  user_already_exists: 'Ya existe una cuenta con ese correo.',
+  email_exists: 'Este correo ya tiene cuenta. Inicia sesión con tu contraseña habitual para acceder a Matriz.',
+  user_already_exists: 'Este correo ya tiene cuenta. Inicia sesión con tu contraseña habitual para acceder a Matriz.',
   weak_password: 'La contraseña no cumple los requisitos de seguridad.',
   email_address_invalid: 'Revisa la dirección de correo.',
   401: caducada,
@@ -80,6 +80,17 @@ export async function registrar(nombre, email, password) {
   const datos = await pedir('/auth/v1/signup', { email, password, data: { nombre, matriz: true } })
   // Con la confirmación de correo activada, Auth devuelve solo el usuario.
   return datos.id ? null : guardar(datos)
+}
+
+// El alias escrito no acredita la propiedad de un correo. Cada invitado
+// recibe una identidad aislada y solo conserva la sesión de este navegador.
+export async function entrarInvitado(nombre, alias) {
+  const email = 'matriz-' + crypto.randomUUID() + '@example.invalid'
+  const datos = await pedir('/auth/v1/signup', {
+    email, password: crypto.randomUUID() + 'Aa1!',
+    data: { nombre, alias, matriz: true, invitado: true }
+  })
+  return guardar(datos)
 }
 
 export async function entrar(email, password) {

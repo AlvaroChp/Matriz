@@ -62,6 +62,24 @@ create trigger matriz_alta after insert on auth.users
   for each row when (new.raw_user_meta_data->>'matriz' = 'true')
   execute function matriz_privado.crear_perfil();
 
+-- Alta voluntaria para cuentas de Auth que aún no tienen jugador.
+create function matriz_privado.crear_perfil_matriz(p_nombre text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise insufficient_privilege; end if;
+  insert into public.perfiles(id, nombre) values (auth.uid(), btrim(p_nombre))
+    on conflict (id) do nothing;
+end;
+$$;
+
+create function public.crear_perfil_matriz(p_nombre text) returns void
+language sql set search_path = '' as $$ select matriz_privado.crear_perfil_matriz(p_nombre) $$;
+
+revoke execute on function public.crear_perfil_matriz(text), matriz_privado.crear_perfil_matriz(text)
+  from public, anon, authenticated;
+grant execute on function public.crear_perfil_matriz(text), matriz_privado.crear_perfil_matriz(text)
+  to authenticated;
+
 create function matriz_privado.crear_partida(p_tablero jsonb, p_base_roja integer) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare

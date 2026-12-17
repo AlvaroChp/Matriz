@@ -1,6 +1,10 @@
 import { api } from './auth.js'
 import { LADO, nuevaPartida } from './juego.js'
 
+export function crearPerfil(nombre) {
+  return api('rpc/crear_perfil_matriz', { p_nombre: nombre.trim() })
+}
+
 export async function consultarInicio() {
   const [partidas, ranking] = await Promise.all([
     api('partidas?select=id,azul,rojo,estado&estado=neq.finalizada&order=creada.desc'),

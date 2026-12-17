@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { consultarInicio, crearPartida, guardarJugada, recuperarPartida, unirse } from '../src/partidas.js'
+import { crearPerfil, consultarInicio, crearPartida, guardarJugada, recuperarPartida, unirse } from '../src/partidas.js'
 import { proponer, nuevaPartida } from '../src/juego.js'
 
 vi.mock('../src/config.js', () => ({ url: 'https://prueba.invalid', clave: 'anon' }))
@@ -99,4 +99,14 @@ it('almacena solo el par afectado, la versión y el resultado en una única llam
     p_id: 'abc', p_version: 3, p_resultado: 'azul',
     p_cambios: [{ fila: 0, columna: 0, valor: 0 }, { fila: 0, columna: 1, valor: 0 }]
   })
+})
+
+it('crea el perfil de la sesión sin enviar identificadores ni contraseñas', async () => {
+  fetch.mockResolvedValueOnce(new Response(null, { status: 204 }))
+  await crearPerfil('  Alba  ')
+  const [url, envio] = fetch.mock.calls[0]
+  expect(url).toMatch(/rpc\/crear_perfil_matriz$/)
+  expect(envio.method).toBe('POST')
+  expect(JSON.parse(envio.body)).toEqual({ p_nombre: 'Alba' })
+  expect(envio.headers.Authorization).toBe('Bearer azul')
 })

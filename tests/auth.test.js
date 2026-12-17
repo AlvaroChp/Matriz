@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, entrar, recuperar, registrar, salir, token } from '../src/auth.js'
+import { api, entrar, entrarInvitado, recuperar, registrar, salir, token } from '../src/auth.js'
 
 const config = vi.hoisted(() => ({ url: 'https://prueba.invalid', clave: 'publica' }))
 vi.mock('../src/config.js', () => config)
@@ -216,4 +216,17 @@ describe('Renovación y peticiones REST', () => {
     fetch.mockResolvedValueOnce(new Response('error', { status: 429 }))
     await expect(api('perfiles')).rejects.toThrow('Demasiados intentos')
   })
+})
+
+it('acepta el mismo alias para invitados distintos sin usarlo como correo de acceso', async () => {
+  for (const nombre of ['Lola', 'Luis']) {
+    responder(acceso)
+    await entrarInvitado(nombre, '123@123.123')
+    expect(await token()).toBe('acceso')
+  }
+  const [a, b] = fetch.mock.calls.map(([, envio]) => JSON.parse(envio.body))
+  expect(a.data).toEqual({ nombre: 'Lola', alias: '123@123.123', matriz: true, invitado: true })
+  expect(a.email).toMatch(/@example\.invalid$/)
+  expect(a.email).not.toBe(b.email)
+  expect(a.password).not.toBe(b.password)
 })

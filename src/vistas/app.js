@@ -1,6 +1,6 @@
-import { entrar, recuperar, registrar, salir } from '../auth.js'
+import { entrar, entrarInvitado, recuperar, registrar, salir } from '../auth.js'
 import { configurado } from '../config.js'
-import { crearPartida, unirse, consultarInicio } from '../partidas.js'
+import { crearPerfil, crearPartida, unirse, consultarInicio } from '../partidas.js'
 import { icono } from './iconos.js'
 import { mostrarPartida } from './partida.js'
 
@@ -26,7 +26,41 @@ function cabecera() {
       location.hash = 'acceso'
     }
   } else {
-    cuenta.innerHTML = '<a class="boton compacto" href="#acceso">' + icono('entrar') + 'Iniciar sesión</a>'
+    cuenta.innerHTML = '<a class="boton compacto" href="#registro">' + icono('entrar') + 'Jugar online</a>'
+  }
+}
+
+function accesoRapido() {
+  pagina.innerHTML = `<section class="formulario caja">
+    <h1>Jugar online</h1>
+    <form>
+      <label>Nombre de jugador<input name="nombre" autocomplete="nickname" minlength="2" maxlength="24" required></label>
+      <label>Correo o alias<input name="alias" placeholder="123@123.123" autocomplete="off" maxlength="100" required></label>
+      <small>Puedes inventarlo. El perfil de invitado se pierde al cerrar sesión.</small>
+      <p role="alert"></p>
+      <button class="boton principal">Entrar a jugar</button>
+    </form>
+    <p><a href="#acceso">Iniciar sesión</a> · <a href="#cuenta">Crear cuenta permanente</a></p>
+  </section>`
+  const form = pagina.querySelector('form')
+  const boton = form.querySelector('button')
+  const alerta = form.querySelector('[role=alert]')
+  form.onsubmit = async evento => {
+    evento.preventDefault()
+    const nombre = form.elements.nombre.value.trim()
+    const alias = form.elements.alias.value.trim()
+    if (nombre.length < 2 || !alias) {
+      alerta.textContent = 'Escribe un nombre de al menos dos caracteres y un alias.'
+      return
+    }
+    boton.disabled = true
+    try {
+      usuario = await entrarInvitado(nombre, alias)
+      location.hash = 'inicio'
+    } catch (error) {
+      alerta.textContent = error.message
+      boton.disabled = false
+    }
   }
 }
 
@@ -42,7 +76,7 @@ function formulario(alta) {
       <p role="alert"></p>
       <button class="boton principal">${titulo}</button>
     </form>
-    <p>${alta ? '¿Ya tienes cuenta? <a href="#acceso">Inicia sesión</a>' : '¿Aún no tienes cuenta? <a href="#registro">Regístrate</a>'}</p>
+    <p>${alta ? '¿Ya tienes cuenta? <a href="#acceso">Inicia sesión</a>' : '<a href="#registro">Entrar sin contraseña</a> · <a href="#cuenta">Crear cuenta</a>'}</p>
     <a class="texto" href="#maquina">${icono('robot')}Jugar contra la máquina</a>
   </section>`
   const alerta = pagina.querySelector('[role=alert]')
@@ -65,6 +99,37 @@ function formulario(alta) {
     } catch (error) {
       alerta.textContent = error.message
     } finally {
+      boton.disabled = false
+    }
+  }
+}
+
+function completarPerfil() {
+  pagina.innerHTML = `<section class="formulario caja">
+    <h1>Crea tu perfil de Matriz</h1>
+    <p>Ya has iniciado sesión. Elige el nombre que verán los demás jugadores en la sala y el ranking.</p>
+    <form>
+      <label>Nombre de jugador<input name="nombre" autocomplete="nickname" minlength="2" maxlength="24" required></label>
+      <p role="alert"></p>
+      <button class="boton principal">Crear perfil y entrar</button>
+    </form>
+  </section>`
+  const form = pagina.querySelector('form')
+  const boton = form.querySelector('button')
+  const alerta = form.querySelector('[role=alert]')
+  form.onsubmit = async evento => {
+    evento.preventDefault()
+    const nombre = form.elements.nombre.value.trim()
+    if (nombre.length < 2) {
+      alerta.textContent = 'El nombre necesita al menos dos caracteres.'
+      return
+    }
+    boton.disabled = true
+    try {
+      await crearPerfil(nombre)
+      if (form.isConnected) navegar()
+    } catch (error) {
+      alerta.textContent = error.message
       boton.disabled = false
     }
   }
@@ -125,8 +190,8 @@ function inicio() {
       if (!activo || ocupado) return
       const nombres = new Map(ranking.map(fila => [fila.id, fila.nombre]))
       if (!nombres.has(usuario.id)) {
-        alerta.textContent = 'Esta cuenta no tiene perfil de Matriz. Cierra sesión y regístrate con otro correo.'
-        salas.textContent = 'Se necesita una cuenta de Matriz.'
+        activo = false
+        completarPerfil()
         return
       }
       if (errorDeCarga) alerta.textContent = ''
@@ -173,8 +238,9 @@ function navegar() {
   const partida = /^partida\/([a-f0-9-]{36})$/.exec(ruta)
   if (ruta === 'maquina') limpiar = mostrarPartida(pagina, usuario)
   else if (!usuario) {
-    if (!['acceso', 'registro'].includes(ruta)) history.replaceState(null, '', '#acceso')
-    formulario(ruta === 'registro')
+    if (!['acceso', 'registro', 'cuenta'].includes(ruta)) history.replaceState(null, '', '#acceso')
+    if (ruta === 'registro') accesoRapido()
+    else formulario(ruta === 'cuenta')
   } else if (partida) limpiar = mostrarPartida(pagina, usuario, partida[1])
   else {
     history.replaceState(null, '', '#inicio')

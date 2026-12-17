@@ -26,7 +26,8 @@ La navegación se hace con el fragmento de la URL y el evento `hashchange`. Reca
 | --- | --- |
 | `#maquina` | Partida local, también disponible sin cuenta |
 | `#acceso` | Correo electrónico y contraseña |
-| `#registro` | Nombre de 2 a 24 caracteres, correo y contraseña de al menos 8 caracteres |
+| `#registro` | Acceso rápido de invitado con nombre y alias, sin contraseña |
+| `#cuenta` | Nombre de 2 a 24 caracteres, correo y contraseña de al menos 8 caracteres |
 | `#inicio` | Sala, partidas abiertas, acceso a la máquina y ranking |
 | `#partida/<uuid>` | Partida online de la que el usuario forma parte |
 
@@ -164,7 +165,9 @@ Las variables con prefijo `VITE_` son visibles al descargar el JavaScript. **Nun
 
 ### Acceso y permisos
 
-- El alta llama a `/auth/v1/signup`. Envía el nombre y la marca `matriz` en los datos de registro. Un disparador crea el perfil para las altas marcadas. Esa marca sirve para distinguir altas, sin conceder privilegios. Una cuenta anterior de otra aplicación puede no tener perfil en Matriz.
+El acceso rápido admite un alias inventado como `123@123.123`. Se crea un usuario de Supabase con dirección interna aleatoria de dominio reservado y contraseña aleatoria. Requiere confirmación automática de correo en el proyecto. El alias se guarda en los metadatos, no identifica a una cuenta ni permite recuperarla. Al cerrar sesión o borrar los datos del navegador se pierde el acceso al perfil, que permanece en el ranking. Para volver desde otro dispositivo usa una cuenta permanente.
+
+- El alta llama a `/auth/v1/signup`. Envía el nombre y la marca `matriz` en los datos de registro. Un disparador crea el perfil para las altas marcadas. Esa marca sirve para distinguir altas, sin conceder privilegios. Si el correo ya está registrado en otra aplicación del mismo proyecto, inicia sesión con la contraseña existente. Si falta el perfil, elige un nombre de jugador. La operación `crear_perfil_matriz` usa el identificador de sesión y solo inserta el perfil si todavía no existe. No modifica la cuenta ni los datos de otras aplicaciones.
 - El acceso usa `/auth/v1/token?grant_type=password`. La contraseña solo se envía al servicio de autenticación. En `localStorage` quedan los tokens de acceso y renovación y la fecha de caducidad. Al recargar se verifica la identidad con `/auth/v1/user`.
 - Cuando queda un minuto o menos de validez, las peticiones y el WebSocket comparten una renovación mediante `grant_type=refresh_token`. Si se rechaza la sesión, se limpia la copia local y se vuelve al acceso. Al salir se solicita el cierre de esa sesión con `/auth/v1/logout?scope=local`.
 - Las tres tablas usan [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security). Los usuarios autenticados pueden leer los nombres y las salas en espera. Solo los participantes leen las casillas y sus partidas en curso o terminadas. El acceso anónimo no permite consultar las tablas ni ejecutar las operaciones del juego.
@@ -185,7 +188,7 @@ Las variables con prefijo `VITE_` son visibles al descargar el JavaScript. **Nun
 
 Las pruebas controlan la aleatoriedad y los temporizadores. Las que acceden a la red simulan `fetch` y `WebSocket`. Se pueden ejecutar sin cuenta ni conexión a Supabase. Los umbrales de líneas, funciones, ramas y sentencias son del 100 % **en cada módulo**. Solo se excluyen las vistas y la configuración de los archivos fuente. El informe de Vitest mide JavaScript. El SQL y el funcionamiento entre navegadores se comprueban por separado.
 
-En la ejecución de entrega pasaron **72 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (326/326), ramas (237/237), funciones (67/67) y líneas (271/271). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
+En la ejecución de entrega pasaron **74 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (330/330), ramas (237/237), funciones (69/69) y líneas (275/275). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
 
 [Captura de la terminal](docs/tests.png) · [Captura del informe de cobertura](docs/cobertura.png)
 
