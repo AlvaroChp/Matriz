@@ -20,13 +20,16 @@
     <dialog aria-labelledby="titulo-ayuda">
       <form method="dialog"><button class="cerrar" aria-label="Cerrar ayuda">×</button></form>
       <h2 id="titulo-ayuda">Cómo jugar</h2>
-      <p>Ganas si llegas a la bandera rival o si eliminas todas las fichas rivales y conservas alguna propia. Tu propia base debe quedar libre. Cada equipo empieza con 15 puntos de fuerza. Tenéis 60 segundos. Al agotarse el tiempo gana quien tenga más fuerza total. Si es igual, hay empate. Podéis mover a la vez, con un mínimo de 150 ms entre movimientos.</p>
-      <h3>Movimiento</h3>
-      <p>Selecciona una ficha propia. Usa <strong>W A S D</strong> o las flechas <strong>↑ ← ↓ →</strong>, o pulsa una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Avanza una casilla en horizontal o vertical. Los bloques rayados y tus otras fichas impiden el paso.</p>
-      <h3>Combate</h3>
-      <p>Elige una casilla rival adyacente para combatir. La ficha mayor pierde tantos puntos como valía la menor. El ganador queda en la casilla atacada. Si valen lo mismo, gana el atacante con 1 punto de fuerza.</p>
-      <div class="ejemplo"><b class="azul">5</b> contra <b class="rojo">3</b> <span>→</span> queda <b class="azul">2</b></div>
-      <p>Si las dos últimas fichas tienen la misma fuerza, gana quien ataque primero.</p>
+      <p><strong>Captura la bandera rival o elimina todas sus fichas.</strong> Con cualquiera de las dos acciones ganas al instante. Tu propia bandera debe quedar libre.</p>
+      <h3>Un minuto sin turnos</h3>
+      <p>En línea, los 60 segundos empiezan cuando entra el rival. Si se acaba el tiempo, suma los números de tus fichas. Gana quien tenga <strong>más fuerza total</strong>. Si las sumas coinciden, hay empate.</p>
+      <h3>Cómo moverte</h3>
+      <p>Selecciona una ficha y pulsa <strong>WASD</strong>, las flechas o una casilla marcada. Cada pulsación mueve una casilla en horizontal o vertical. Deja al menos <strong>150 ms</strong> entre movimientos. Los bloques y tus fichas impiden el paso.</p>
+      <h3>Cómo atacar</h3>
+      <p>Muévete hacia una ficha rival adyacente. Gana la más fuerte y se queda en la casilla atacada con la diferencia de fuerza.</p>
+      <div class="ejemplo"><b class="azul">5</b> ataca a <b class="rojo">3</b> <span>→</span> queda <b class="azul">2</b></div>
+      <p><strong>Si valen lo mismo, gana el atacante</strong> y avanza con 1 punto.</p>
+      <div class="ejemplo"><b class="rojo">3</b> ataca a <b class="azul">3</b> <span>→</span> queda <b class="rojo">1</b></div>
     </dialog>
     <script type="module" src="/src/vistas/app.js"></script>
   </body>

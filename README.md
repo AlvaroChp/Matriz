@@ -8,7 +8,7 @@ La página se puede abrir sin cuenta para jugar contra la máquina. Con una cuen
 
 **Guía de lectura**
 
-- Para jugar o instalar el proyecto, consulta la [puesta en marcha](#puesta-en-marcha) y las [reglas](#cómo-se-juega).
+- Para jugar o instalar el proyecto, consulta la [puesta en marcha](#puesta-en-marcha) y las [reglas](#cómo-jugar).
 - Para estudiar JavaScript, empieza por el [mapa de archivos](#organización-del-código), sigue [una pulsación](#de-una-pulsación-al-tablero) y [ejecuta el ejemplo](#probar-el-motor-sin-abrir-el-navegador).
 - Para seguir una partida en línea, revisa [las peticiones](#del-navegador-a-supabase), [las tablas](#almacenamiento-en-supabase) y [la sincronización](#tiempo-real-y-concurrencia).
 - Para trabajar en el proyecto, consulta [Supabase](#configurar-supabase-desde-cero), [depuración](#cómo-depurar-una-partida), [pruebas](#pruebas-y-cobertura), [despliegue](#publicar-con-github-actions) y [demostración](#guion-para-la-demostración).
@@ -40,13 +40,14 @@ La navegación se hace con el fragmento de la URL y el evento `hashchange`. Reca
 
 Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la dirección sin fragmento, se muestra la sala si hay sesión y el tablero local en caso contrario. El botón **Cómo jugar** resume las reglas.
 
-## Cómo se juega
+## Cómo jugar
+
+**Captura la bandera rival o elimina todas sus fichas para ganar al instante.** No puedes pisar tu propia base. Si se agota el minuto, gana quien tenga más fuerza total. Por ejemplo, una ficha de 5 gana frente a tres fichas de 1. Si ambos equipos suman lo mismo, hay empate.
 
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
 - Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, el atacante ocupa el destino con 1 punto de fuerza.
-- Los dos jugadores pueden actuar a la vez, sin turnos. La partida dura como máximo 60 segundos. Al agotarse el tiempo gana quien suma más fuerza. Si hay igualdad, empatan. El cliente deja pasar al menos 150 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
-- Gana quien llega a la bandera rival o conserva fichas cuando el rival pierde la última. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. La partida finalizada queda bloqueada.
+- Los dos jugadores pueden actuar a la vez, sin turnos. En línea, los 60 segundos empiezan cuando entra el segundo jugador. El cliente deja pasar al menos 150 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |
 | --- | --- | --- | --- |
