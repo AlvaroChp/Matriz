@@ -102,7 +102,7 @@ describe('Movimiento', () => {
 })
 
 describe('Combate y conquista', () => {
-  it.each([[5, 3, 2], [2, 4, -2], [3, 3, 0]])(
+  it.each([[5, 3, 2], [2, 4, -2]])(
     '%i contra %i deja la diferencia en el destino en ambas direcciones', (a, r, resto) => {
       const partida = duelo(a, r)
       partida.tablero[5][5] = r - a
@@ -110,7 +110,7 @@ describe('Combate y conquista', () => {
       const rojo = proponer(partida, 'rojo', [0, 1], [0, 0])
       expect(aplicarCambios(partida.tablero, azul.cambios)[0].slice(0, 2)).toEqual([0, resto])
       expect(aplicarCambios(partida.tablero, rojo.cambios)[0].slice(0, 2)).toEqual([resto, 0])
-      expect(azul.resultado).toBe(resto === 0 ? 'empate' : null)
+      expect(azul.resultado).toBeNull()
       expect(rojo.resultado).toBe(azul.resultado)
     }
   )
@@ -137,17 +137,23 @@ describe('Combate y conquista', () => {
     }
   )
 
-  it('si desaparecen las dos fichas del combate gana el equipo que conserva otra', () => {
-    const partida = duelo(3, 3)
-    partida.tablero[4][4] = -1
-    expect(proponer(partida, 'azul', [0, 0], [0, 1]).resultado).toBe('rojo')
+  it.each([1, 3, 5])('a igualdad de fuerza %i gana el atacante con un punto', fuerza => {
+    const partida = duelo(fuerza, fuerza)
+    const azul = proponer(partida, 'azul', [0, 0], [0, 1])
+    const rojo = proponer(partida, 'rojo', [0, 1], [0, 0])
+    expect(azul.resultado).toBe('azul')
+    expect(rojo.resultado).toBe('rojo')
+    expect(aplicarCambios(partida.tablero, azul.cambios)[0].slice(0, 2)).toEqual([0, 1])
+    expect(aplicarCambios(partida.tablero, rojo.cambios)[0].slice(0, 2)).toEqual([-1, 0])
   })
 
-  it('solo empata cuando desaparecen todas las fichas', () => {
+  it('la partida sigue si queda otra ficha del defensor', () => {
     const partida = duelo(3, 3)
     partida.tablero[5][5] = -1
-    partida.tablero[6][6] = 1
-    const jugada = proponer(partida, 'azul', [0, 0], [0, 1])
-    expect(resultadoFinal(aplicarCambios(partida.tablero, jugada.cambios))).toBeNull()
+    expect(proponer(partida, 'azul', [0, 0], [0, 1]).resultado).toBeNull()
+  })
+
+  it('mantiene el empate para tableros vacíos', () => {
+    expect(resultadoFinal(duelo(0, 0).tablero)).toBe('empate')
   })
 })

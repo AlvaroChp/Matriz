@@ -44,17 +44,17 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
-- Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, desaparecen las dos.
+- Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, el atacante ocupa el destino con 1 punto de fuerza.
 - Los dos jugadores pueden actuar a la vez, sin turnos ni límite de duración. El cliente deja pasar al menos 250 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
-- Gana quien llega a la bandera rival o conserva fichas cuando el rival pierde la última. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. Si desaparecen las dos últimas en el mismo combate, hay empate. La partida finalizada queda bloqueada.
+- Gana quien llega a la bandera rival o conserva fichas cuando el rival pierde la última. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. La partida finalizada queda bloqueada.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |
 | --- | --- | --- | --- |
 | 5 | 3 | Vacío | 2 |
 | 2 | 4 | Vacío | 2 |
-| 3 | 3 | Vacío | Vacío |
+| 3 | 3 | Vacío | 1 del atacante |
 
-Por ejemplo, un 5 azul ataca a un 3 rojo y avanza con fuerza 2. Cada equipo pierde 3 puntos. Como todos los combates conservan la igualdad de fuerza total, la victoria depende de llegar a la base.
+Por ejemplo, un 5 azul ataca a un 3 rojo y avanza con fuerza 2. Cada equipo pierde 3 puntos. En cambio, si un 3 ataca a otro 3, el atacante pierde 2 puntos y el defensor pierde 3.
 
 **Contra la máquina.** La máquina controla el rojo y se activa cada 1.400 ms, incluso si el jugador no mueve. Se puede cambiar `INTERVALO_MAQUINA` en [maquina.js](src/maquina.js). Una búsqueda en anchura desde la bandera azul encuentra la ficha roja más cercana y la acerca un paso. Rodea los obstáculos, evita su propia base y combate si un rival ocupa el siguiente paso. **Nueva partida** detiene el intervalo anterior y genera otro tablero. Recargar también reinicia la partida local. No se guarda ningún resultado local.
 
@@ -164,18 +164,18 @@ Los dos modos llaman a `proponer`. La función comprueba el estado, el propietar
 
 ### Cómo se calcula el combate
 
-En `proponer` la línea clave es `const fin = conquista ? 0 : atacante + defensor`. Los equipos tienen signos opuestos, así que sumar los valores equivale a restar las fuerzas y conservar el signo del ganador. El origen siempre queda vacío.
+En `proponer` la línea clave es `const fin = conquista ? 0 : (atacante + defensor || Math.sign(atacante))`. Los equipos tienen signos opuestos, así que sumar los valores equivale a restar las fuerzas y conservar el signo del ganador. Si la suma da cero, `Math.sign(atacante)` devuelve 1 para azul o -1 para rojo. El origen siempre queda vacío.
 
 | Atacante | Destino anterior | Destino después | Efecto |
 | --- | --- | --- | --- |
 | Azul `5` | Roja `-3` | `2` | El azul avanza debilitado |
 | Azul `2` | Roja `-4` | `-2` | La roja resiste en su sitio |
-| Roja `-3` | Azul `3` | `0` | Desaparecen las dos |
+| Roja `-3` | Azul `3` | `-1` | La roja avanza con 1 punto |
 | Roja `-1` | Base azul vacía | `0` | Gana el rojo y la bandera queda libre |
 
 `destinos` ya ha excluido la base propia. Por tanto, si `baseEn` detecta una bandera en el destino permitido, `proponer` devuelve el color del atacante como resultado. Para cualquier otro destino, `resultadoFinal` aplana el tablero con `flat()` y usa `some` para buscar valores positivos y negativos. Si quedan ambos colores, la partida continúa. Si queda uno, ese equipo gana inmediatamente, incluso si estaba defendiendo. Si no queda ninguno, hay empate.
 
-**¿Puede darse la eliminación con el reparto actual?** Ambos equipos empiezan con 15 puntos y en cada combate pierden la misma cantidad, la fuerza de la ficha menor. Por tanto, antes de conquistar una base sus totales siempre coinciden. En partidas normales solo se puede ganar por conquista o empatar por eliminación simultánea. Las pruebas de victoria por eliminación parten de posiciones con fuerzas desiguales.
+**Victoria por eliminación.** Cada combate entre iguales da un punto de ventaja al equipo atacante. Si solo quedan dos fichas iguales, gana quien ataque primero. El resultado de empate se conserva para tableros vacíos antiguos. Con estas reglas siempre sobrevive una ficha al combate.
 
 `resumen` calcula por separado las estadísticas de cada color y usa el valor absoluto para sumar la fuerza de las rojas.
 
@@ -346,7 +346,7 @@ Los 250 ms son un mínimo del cliente. En línea también influye el tiempo de c
 
 Las pruebas controlan la aleatoriedad y los temporizadores. Las que acceden a la red simulan `fetch` y `WebSocket`. Se pueden ejecutar sin cuenta ni conexión a Supabase. Los umbrales de líneas, funciones, ramas y sentencias son del 100 % **en cada módulo**. Solo se excluyen las vistas y la configuración de los archivos fuente. El informe de Vitest mide JavaScript. El SQL y el funcionamiento entre navegadores se comprueban por separado.
 
-En la ejecución de entrega pasaron **77 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (338/338), ramas (243/243), funciones (70/70) y líneas (280/280). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
+En la ejecución de entrega pasaron **80 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (338/338), ramas (245/245), funciones (70/70) y líneas (280/280). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
 
 [Captura de la terminal](docs/tests.png) · [Captura del informe de cobertura](docs/cobertura.png)
 

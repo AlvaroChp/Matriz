@@ -17,7 +17,8 @@ it('la máquina rodea el muro, se acerca y combate aunque el usuario no actúe',
   expect(partida.tablero[6][5]).toBe(-5)
   expect(partida.estado).toBe('en_curso')
   vi.advanceTimersByTime(3 * INTERVALO_MAQUINA)
-  expect(partida.resultado).toBe('empate')
+  expect(partida.resultado).toBe('rojo')
+  expect(partida.tablero[7][7]).toBe(-1)
   expect(partida.estado).toBe('finalizada')
   vi.advanceTimersByTime(INTERVALO_MAQUINA)
   expect(vi.getTimerCount()).toBe(0)
@@ -50,4 +51,15 @@ it('una partida real desde las diez fichas puede terminar en victoria', () => {
   }
   expect(partida.estado).toBe('finalizada')
   expect(partida.resultado).toBe('rojo')
+})
+
+it('la máquina se detiene si no hay fichas rojas', () => {
+  vi.useFakeTimers()
+  const partida = nuevaPartida(() => 0)
+  partida.tablero[1].fill(0)
+  const actualizar = vi.fn()
+  iniciarMaquina(() => partida, actualizar)
+  vi.advanceTimersByTime(INTERVALO_MAQUINA)
+  expect(actualizar).not.toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
 })

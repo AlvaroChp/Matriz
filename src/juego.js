@@ -107,7 +107,8 @@ export function proponer(partida, jugador, origen, [f, c]) {
   const conquista = baseEn(partida.base_roja, f, c) !== null
   // Los signos contrarios hacen la resta. El superviviente siempre queda
   // en el destino. Entrar en la base termina la partida y la deja vacía.
-  const fin = conquista ? 0 : atacante + defensor
+  // A igualdad de fuerza sobrevive el atacante con un punto de su color.
+  const fin = conquista ? 0 : (atacante + defensor || Math.sign(atacante))
   const cambios = [
     { fila, columna, valor: 0 },
     { fila: f, columna: c, valor: fin }
