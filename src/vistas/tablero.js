@@ -30,7 +30,8 @@ export function crearTablero(contenedor, elegir) {
       if (base) {
         tipo += ' base ' + base
         texto = base === 'azul' ? 'base azul' : 'base roja'
-        if (partida.resultado && partida.resultado !== 'empate' && partida.resultado !== base &&
+        if (!partida.porTiempo && partida.cambios?.length !== 0 &&
+            partida.resultado && partida.resultado !== 'empate' && partida.resultado !== base &&
             partida.tablero.some(fila => fila.some(v => color(v) === base))) {
           tipo += ' capturada'
           texto += ', conquistada'

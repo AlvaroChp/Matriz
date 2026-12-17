@@ -1,10 +1,10 @@
-import { color, nuevaPartida, proponer, resumen } from '../juego.js'
+import { porTiempo, color, nuevaPartida, proponer, resumen } from '../juego.js'
 import { iniciarMaquina, jugarLocal } from '../maquina.js'
 import { conectarPartida } from '../sincronizacion.js'
 import { crearTablero } from './tablero.js'
 import { icono } from './iconos.js'
 
-const INTERVALO_MOVIMIENTO_MS = 250
+const INTERVALO_MOVIMIENTO_MS = 150
 
 const direcciones = {
   w: [-1, 0], arrowup: [-1, 0],
@@ -66,8 +66,19 @@ export function mostrarPartida(pagina, usuario, id) {
   let destinoPendiente = null
   let siguienteMovimiento = 0
 
+  let vence = Infinity
+  function actualizarReloj() {
+    if (partida?.estado !== 'en_curso') return
+    const segundos = Math.max(0, Math.ceil((vence - Date.now()) / 1000))
+    estado.textContent = segundos >= 60 ? '01:00' : '00:' + String(segundos).padStart(2, '0')
+    if (!segundos && local) {
+      mostrar({ ...partida, estado: 'finalizada', resultado: porTiempo(partida.tablero), porTiempo: true })
+    }
+  }
+
   function mostrar(nueva) {
     partida = nueva
+    if (!local && partida.vence) vence = Date.parse(partida.vence)
     if (!local) jugador = usuario.id === partida.azul ? 'azul' : 'rojo'
     // La selección avanza si la ficha propia sobrevive en el destino confirmado.
     if (destinoPendiente) {
@@ -92,7 +103,7 @@ export function mostrarPartida(pagina, usuario, id) {
     const final = partida.estado === 'finalizada'
     estado.textContent = espera ? 'Esperando rival' : final ? 'Finalizada' : 'En curso'
     estado.classList.toggle('inactiva', espera || final)
-    let texto = 'Captura la bandera o elimina todas las fichas rivales.'
+    let texto = 'Captura la bandera, elimina al rival o acaba con más fuerza.'
     texto += ' Selecciona una ficha y usa WASD, flechas o clic.'
     if (seleccion) texto = 'Usa WASD, las flechas o una casilla marcada para mover o combatir.'
     if (espera) texto = 'El tablero se activará cuando se una otro jugador.'
@@ -101,8 +112,10 @@ export function mostrarPartida(pagina, usuario, id) {
       texto = partida.resultado === jugador ? '¡Has ganado!' : 'Has perdido'
       if (partida.resultado === 'empate') texto = '¡Empate!'
     }
+    if (final && (partida.porTiempo || partida.cambios?.length === 0)) texto += ' Tiempo agotado.'
     consejo.closest('.consejo').classList.toggle('resultado', final)
     consejo.textContent = final ? texto : aviso || texto
+    actualizarReloj()
   }
 
   function elegir(posicion) {
@@ -116,7 +129,7 @@ export function mostrarPartida(pagina, usuario, id) {
 
   async function mover(posicion) {
     const ahora = performance.now()
-    if (ahora < siguienteMovimiento) return
+    if (Date.now() >= vence || ahora < siguienteMovimiento) return
     const jugada = proponer(partida, jugador, seleccion, posicion)
     if (!jugada) return
     siguienteMovimiento = ahora + INTERVALO_MOVIMIENTO_MS
@@ -143,8 +156,12 @@ export function mostrarPartida(pagina, usuario, id) {
     parar?.()
     seleccion = null
     siguienteMovimiento = 0
+    vence = Date.now() + 60000
     mostrar(nuevaPartida())
-    parar = iniciarMaquina(() => partida, mostrar)
+    parar = iniciarMaquina(() => partida, nueva => {
+      if (Date.now() >= vence) actualizarReloj()
+      else mostrar(nueva)
+    })
   }
 
   if (local) {
@@ -158,8 +175,10 @@ export function mostrarPartida(pagina, usuario, id) {
       if (partida) mostrar(partida)
     })
   }
+  const reloj = setInterval(actualizarReloj, 100)
   document.addEventListener('keydown', pulsarTecla)
   return () => {
+    clearInterval(reloj)
     document.removeEventListener('keydown', pulsarTecla)
     parar?.()
     conexion?.cerrar()

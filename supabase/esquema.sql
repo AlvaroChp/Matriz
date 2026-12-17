@@ -189,4 +189,42 @@ grant execute on function matriz_privado.crear_partida, matriz_privado.unirse,
 
 -- Un evento de partidas lleva la versión y los dos cambios juntos.
 alter publication supabase_realtime add table public.partidas;
+create extension if not exists pg_cron;
+alter table public.partidas add column vence timestamptz;
+create index partidas_reloj on public.partidas(vence) where estado='en_curso';
+
+create function matriz_privado.reloj() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.estado='esperando' and new.estado='en_curso' then
+    new.vence := clock_timestamp() + interval '60 seconds';
+  elsif old.estado='en_curso' and new.cambios <> '[]'::jsonb
+      and clock_timestamp() >= old.vence then
+    -- El error también revierte la escritura previa de las dos casillas.
+    raise sqlstate 'PT409' using message='Tiempo agotado';
+  end if;
+  return new;
+end $$;
+revoke all on function matriz_privado.reloj() from public, anon, authenticated;
+create trigger matriz_reloj before update on public.partidas
+for each row execute function matriz_privado.reloj();
+
+-- El signo de la suma indica quién tiene más fuerza.
+create function matriz_privado.cerrar_vencidas() returns void
+language sql set search_path = '' as $$
+  update public.partidas p set estado='finalizada', version=version+1,
+    cambios='[]'::jsonb,
+    resultado=(select case when sum(valor)>0 then 'azul'
+                           when sum(valor)<0 then 'rojo' else 'empate' end
+               from public.casillas where partida_id=p.id)
+  where p.id in (select id from public.partidas where estado='en_curso'
+                 and vence <= statement_timestamp() for update skip locked);
+$$;
+revoke all on function matriz_privado.cerrar_vencidas() from public, anon, authenticated;
+select cron.schedule('matriz-cierre','1 second','select matriz_privado.cerrar_vencidas()');
+-- Limitar el historial de este trabajo a un día.
+select cron.schedule('matriz-limpiar-reloj','17 * * * *',$job$
+  delete from cron.job_run_details where jobid=(select jobid from cron.job where jobname='matriz-cierre')
+  and end_time < now()-interval '1 day'
+$job$);
 commit;

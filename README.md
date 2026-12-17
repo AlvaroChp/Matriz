@@ -45,7 +45,7 @@ Sin sesión, entrar en una ruta protegida lleva al acceso. Al abrir la direcció
 - El azul empieza abajo y el rojo arriba. Ambos tienen fichas de 1, 2, 3, 4 y 5, que suman 15 puntos de fuerza por equipo.
 - Selecciona una ficha propia y usa **WASD** o las **flechas** (W ↑, A ←, S ↓, D →). También puedes pulsar una casilla marcada. La ficha sigue seleccionada mientras sobreviva. Para cambiar de ficha pulsa otra de tu equipo. Puedes avanzar una casilla arriba, abajo, a la izquierda o a la derecha. Un bloque rayado o una ficha aliada impiden el paso.
 - Si eliges una casilla ocupada por el rival, se produce un combate. **Se resta la fuerza menor de la mayor. El ganador queda en la casilla atacada.** La menor desaparece. Si son iguales, el atacante ocupa el destino con 1 punto de fuerza.
-- Los dos jugadores pueden actuar a la vez, sin turnos ni límite de duración. El cliente deja pasar al menos 250 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
+- Los dos jugadores pueden actuar a la vez, sin turnos. La partida dura como máximo 60 segundos. Al agotarse el tiempo gana quien suma más fuerza. Si hay igualdad, empatan. El cliente deja pasar al menos 150 ms entre jugadas de cada jugador, tanto con teclado como con ratón.
 - Gana quien llega a la bandera rival o conserva fichas cuando el rival pierde la última. No puedes pisar tu propia base. Al conquistar una bandera termina la partida y la base queda vacía. La partida finalizada queda bloqueada.
 
 | Atacante | Defensor | Resultado en el origen | Resultado en el destino |
@@ -112,7 +112,7 @@ Supongamos que acabamos de empezar y queremos avanzar desde A2 hasta B2. El azul
 
 - `partida` contiene la última posición que se está mostrando. `jugador` indica el color que se puede controlar.
 - `destinoPendiente` evita que se lance otra jugada durante el envío. El bloque `finally` lo libera al terminar.
-- `siguienteMovimiento` guarda el instante más temprano de la próxima jugada. Si `performance.now()` vale 1.000 ms al aceptar un movimiento, otro a 1.249 ms se descarta y a 1.250 ms ya se admite si ha terminado el envío anterior. Una propuesta inválida no consume el intervalo. Mantener una tecla pulsada tampoco encadena movimientos porque se ignora `evento.repeat`.
+- `siguienteMovimiento` guarda el instante más temprano de la próxima jugada. Si `performance.now()` vale 1.000 ms al aceptar un movimiento, otro a 1.149 ms se descarta y a 1.150 ms ya se admite si ha terminado el envío anterior. Una propuesta inválida no consume el intervalo. Mantener una tecla pulsada tampoco encadena movimientos porque se ignora `evento.repeat`.
 
 **Cómo se dibuja.** `crearTablero` construye los 81 botones una vez y devuelve `pintar`. La posición de cada botón se recupera con `Math.floor(i / LADO)` y `i % LADO`. Por ejemplo, el botón de índice 64 es B2. En cada actualización se revisan los botones, se ajustan las clases CSS y las etiquetas accesibles, y se reemplaza el contenido de la ficha solo si cambia `dataset.valor`. [tablero.css](src/vistas/tablero.css) dibuja las fichas, las banderas y las marcas de destino. [estilos.css](src/vistas/estilos.css) organiza las pantallas y adapta la distribución al móvil.
 
@@ -175,7 +175,7 @@ En `proponer` la línea clave es `const fin = conquista ? 0 : (atacante + defens
 
 `destinos` ya ha excluido la base propia. Por tanto, si `baseEn` detecta una bandera en el destino permitido, `proponer` devuelve el color del atacante como resultado. Para cualquier otro destino, `resultadoFinal` aplana el tablero con `flat()` y usa `some` para buscar valores positivos y negativos. Si quedan ambos colores, la partida continúa. Si queda uno, ese equipo gana inmediatamente, incluso si estaba defendiendo. Si no queda ninguno, hay empate.
 
-**Victoria por eliminación.** Cada combate entre iguales da un punto de ventaja al equipo atacante. Si solo quedan dos fichas iguales, gana quien ataque primero. El resultado de empate se conserva para tableros vacíos antiguos. Con estas reglas siempre sobrevive una ficha al combate.
+**Victoria por eliminación.** Cada combate entre iguales da un punto de ventaja al equipo atacante. Si solo quedan dos fichas iguales, gana quien ataque primero. También hay empate si el reloj llega a cero con la misma fuerza en ambos equipos. Con estas reglas siempre sobrevive una ficha al combate.
 
 `resumen` calcula por separado las estadísticas de cada color y usa el valor absoluto para sumar la fuerza de las rojas.
 
@@ -282,6 +282,10 @@ Se usa el [protocolo oficial de Supabase Realtime](https://supabase.com/docs/gui
 
 En [sincronizacion.js](src/sincronizacion.js) hay dos contadores con trabajos distintos. `version` ordena las jugadas confirmadas por la base de datos. `lectura` ordena las solicitudes de recarga del navegador. Si se hacen dos lecturas y la primera termina después de la segunda, se descarta la primera. `recargar` reintenta tras 2,5 segundos ante un fallo de red o un error 5xx. `cerrar` cancela el reintento al salir.
 
+### Cuenta atrás
+
+El reloj arranca al iniciar el modo local o al entrar el segundo jugador en línea. En local, `porTiempo` suma las casillas con signo y los obstáculos cuentan como cero. En línea, el disparador `matriz_reloj` guarda el plazo en `partidas.vence` y rechaza movimientos tardíos. Recargar conserva el plazo. Supabase necesita `pg_cron`, que el esquema activa. Cada segundo `matriz-cierre` finaliza las partidas vencidas con el mismo cálculo, incluso sin clientes conectados. El trabajo `matriz-limpiar-reloj` limita a un día el historial de ese proceso.
+
 ### Ranking
 
 `ranking` cuenta las partidas online finalizadas por cada color y las relaciona con los perfiles. Ordena por victorias descendentes y desempata por nombre e identificador. Cada usuario aparece con su posición, ganadas, perdidas y empatadas. Como una partida tiene una sola fila y queda cerrada al terminar, mostrar el resultado desde dos navegadores no incrementa dos veces la clasificación.
@@ -326,12 +330,12 @@ El acceso rápido admite un alias inventado como `123@123.123`. Se crea un usuar
 
 | Comportamiento | Archivo | Valor en milisegundos |
 | --- | --- | --- |
-| Separación mínima entre movimientos del jugador | [partida.js](src/vistas/partida.js), `INTERVALO_MOVIMIENTO_MS` | 250 |
+| Separación mínima entre movimientos del jugador | [partida.js](src/vistas/partida.js), `INTERVALO_MOVIMIENTO_MS` | 150 |
 | Decisión de la máquina | [maquina.js](src/maquina.js), `INTERVALO_MAQUINA` | 1400 |
 | Nueva consulta de la sala tras la anterior | [app.js](src/vistas/app.js), `setTimeout` | 5000 |
 | Latido y reconexión del WebSocket | [realtime.js](src/realtime.js), `LATIDO` y `REINTENTO` | 20000 y 2000 |
 
-Los 250 ms son un mínimo del cliente. En línea también influye el tiempo de confirmación de la jugada anterior. Para cambiar el tamaño del tablero hay que revisar `LADO`, la generación de obstáculos, las coordenadas de las banderas, las etiquetas y la cuadrícula visual, las validaciones de las 81 casillas en JavaScript y SQL y los casos de prueba.
+Los 150 ms son un mínimo del cliente. En línea también influye el tiempo de confirmación de la jugada anterior. Para cambiar el tamaño del tablero hay que revisar `LADO`, la generación de obstáculos, las coordenadas de las banderas, las etiquetas y la cuadrícula visual, las validaciones de las 81 casillas en JavaScript y SQL y los casos de prueba.
 
 ## Pruebas y cobertura
 
@@ -346,7 +350,7 @@ Los 250 ms son un mínimo del cliente. En línea también influye el tiempo de c
 
 Las pruebas controlan la aleatoriedad y los temporizadores. Las que acceden a la red simulan `fetch` y `WebSocket`. Se pueden ejecutar sin cuenta ni conexión a Supabase. Los umbrales de líneas, funciones, ramas y sentencias son del 100 % **en cada módulo**. Solo se excluyen las vistas y la configuración de los archivos fuente. El informe de Vitest mide JavaScript. El SQL y el funcionamiento entre navegadores se comprueban por separado.
 
-En la ejecución de entrega pasaron **80 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (338/338), ramas (245/245), funciones (70/70) y líneas (280/280). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
+En la ejecución de entrega pasaron **83 pruebas de 6 archivos**. La cobertura fue del 100 % en sentencias (343/343), ramas (251/251), funciones (72/72) y líneas (283/283). Para actualizar las capturas, ejecuta `npm run coverage`, captura la terminal y abre el informe con `npm run informe`.
 
 [Captura de la terminal](docs/tests.png) · [Captura del informe de cobertura](docs/cobertura.png)
 

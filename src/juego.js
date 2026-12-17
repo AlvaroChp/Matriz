@@ -122,3 +122,9 @@ export function aplicarCambios(tablero, cambios) {
   for (const { fila, columna, valor } of cambios) copia[fila][columna] = valor
   return copia
 }
+
+export function porTiempo(tablero) {
+  const saldo = tablero.flat().reduce((suma, valor) => suma + (valor ?? 0), 0)
+  if (saldo > 0) return 'azul'
+  return saldo < 0 ? 'rojo' : 'empate'
+}

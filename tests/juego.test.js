@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarCambios, baseEn, conectado, destinos, nuevaPartida, proponer, resultadoFinal, resumen } from '../src/juego.js'
+import { porTiempo, aplicarCambios, baseEn, conectado, destinos, nuevaPartida, proponer, resultadoFinal, resumen } from '../src/juego.js'
 
 function duelo(azul, rojo) {
   const tablero = Array.from({ length: 9 }, () => Array(9).fill(0))
@@ -157,3 +157,9 @@ describe('Combate y conquista', () => {
     expect(resultadoFinal(duelo(0, 0).tablero)).toBe('empate')
   })
 })
+
+it.each([[5, 2, 'azul'], [2, 4, 'rojo'], [3, 3, 'empate']])(
+  'al vencer el minuto decide la fuerza total de %i contra %i', (a, r, resultado) => {
+    expect(porTiempo([[a, null, -r], [1, 1, -2]])).toBe(resultado)
+  }
+)
