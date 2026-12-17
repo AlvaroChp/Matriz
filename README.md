@@ -6,6 +6,13 @@ Proyecto de Desarrollo Web en Entorno Cliente de segundo de DAW. Dos jugadores s
 
 La página se puede abrir sin cuenta para jugar contra la máquina. Con una cuenta de Matriz se puede crear una partida, entrar en la de un compañero, volver a una partida abierta y consultar el ranking.
 
+**Guía de lectura**
+
+- Para jugar o instalar el proyecto, consulta la [puesta en marcha](#puesta-en-marcha) y las [reglas](#cómo-se-juega).
+- Para estudiar JavaScript, empieza por el [mapa de archivos](#organización-del-código), sigue [una pulsación](#de-una-pulsación-al-tablero) y [ejecuta el ejemplo](#probar-el-motor-sin-abrir-el-navegador).
+- Para seguir una partida en línea, revisa [las peticiones](#del-navegador-a-supabase), [las tablas](#almacenamiento-en-supabase) y [la sincronización](#tiempo-real-y-concurrencia).
+- Para trabajar en el proyecto, consulta [Supabase](#configurar-supabase-desde-cero), [depuración](#cómo-depurar-una-partida), [pruebas](#pruebas-y-cobertura), [despliegue](#publicar-con-github-actions) y [demostración](#guion-para-la-demostración).
+
 ## Puesta en marcha
 
 Usa Git, Node.js 24 y npm. Desde la carpeta del proyecto ejecuta lo siguiente.
@@ -60,7 +67,7 @@ El navegador utiliza HTML, CSS y módulos de JavaScript nativo. Vite sirve los a
 | Archivo | Responsabilidad |
 | --- | --- |
 | [index.html](index.html) | Cabecera, ayuda y contenedor de las pantallas |
-| [src/juego.js](src/juego.js) | `nuevaPartida` genera la matriz. `destinos` valida las opciones. `proponer` resuelve la jugada. `resultadoFinal` y `resumen` cuentan fichas y fuerza. |
+| [src/juego.js](src/juego.js) | `nuevaPartida` genera la matriz. `destinos` valida las opciones. `proponer` resuelve la jugada. `resultadoFinal` detecta el empate y `resumen` cuenta las fichas y suma su fuerza. |
 | [src/maquina.js](src/maquina.js) | `decidir` elige la acción del rival. `iniciarMaquina` controla el intervalo. `jugarLocal` aplica una propuesta. |
 | [src/config.js](src/config.js) y [vite.config.js](vite.config.js) | Configuración pública y comprobación del tipo de clave |
 | [src/auth.js](src/auth.js) | Peticiones HTTP, altas, acceso, sesión y salida |
@@ -71,6 +78,64 @@ El navegador utiliza HTML, CSS y módulos de JavaScript nativo. Vite sirve los a
 | [supabase/esquema.sql](supabase/esquema.sql) | Tablas, índices, permisos, RLS, funciones y publicación Realtime |
 | [tests/](tests/) y [vitest.config.js](vitest.config.js) | Pruebas y umbrales de cobertura |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml), [.githooks/pre-push](.githooks/pre-push) y [vercel.json](vercel.json) | Comprobación local, integración continua y despliegue |
+
+## Cómo seguir el código
+
+Para entender el proyecto, empieza con una jugada local. Después sigue esa misma acción en línea. El punto en común es `proponer`, que recibe datos de JavaScript y devuelve una propuesta sin tocar la pantalla ni la base de datos.
+
+### Del arranque a la sala
+
+1. [index.html](index.html) carga los estilos y el módulo [app.js](src/vistas/app.js). La cabecera, el diálogo de ayuda y `main#pagina` permanecen en el documento. Cambia el contenido de `main`.
+2. Al final de `app.js`, `await recuperar()` espera a que Auth compruebe la sesión antes de elegir la primera pantalla. Si el usuario acaba de volver de una confirmación por correo, la aplicación retira el fragmento con credenciales de la URL.
+3. `navegar()` lee `location.hash`. Por ejemplo, de `#partida/<uuid>` obtiene el identificador de la partida. El navegador dispara `hashchange` al cambiar de ruta, también al usar los botones de atrás y adelante.
+4. `accesoRapido` crea un invitado. `formulario(alta)` sirve para el registro permanente y el acceso. Al enviar un formulario, `preventDefault()` evita recargar la página, `FormData` recoge los campos y `try/catch/finally` permite mostrar errores y reactivar el botón aunque falle la petición.
+5. Con sesión, `inicio()` llama a `consultarInicio()`. Su `Promise.all` inicia en paralelo la consulta de salas y la de clasificación. Un `Map` relaciona cada identificador con su nombre. Si falta el perfil propio se detienen las consultas periódicas y aparece `completarPerfil()`.
+6. `abrir(id, propia)` distingue tres situaciones. Sin identificador crea una sala, con una sala ajena solicita unirse, y con una propia vuelve directamente. La URL conserva el identificador para poder recargar.
+
+**¿Qué pasa al salir de una pantalla?** Las vistas con trabajo pendiente devuelven una función que `navegar` guarda en `limpiar` y ejecuta antes de cambiar de pantalla. La sala cancela su próxima consulta y descarta respuestas tardías. La partida quita el evento del teclado, detiene el intervalo de la máquina o cierra la conexión. Así, al volver a jugar no quedan dos máquinas moviendo fichas.
+
+### De una pulsación al tablero
+
+Supongamos que acabamos de empezar y queremos avanzar desde A2 hasta B2. El azul de A2 vale 3. B2 está libre. Las coordenadas internas son `[7, 0]` y `[7, 1]`.
+
+| Paso | Dónde seguirlo | Qué ocurre |
+| --- | --- | --- |
+| 1. Seleccionar A2 | [tablero.js](src/vistas/tablero.js) y `elegir` en [partida.js](src/vistas/partida.js) | El botón llama a `elegir([7, 0])`. Se guarda el origen en `seleccion`. Pulsarlo otra vez cancela la selección. |
+| 2. Ver las opciones | `pintar` → `destinos` → `vecinos` | Se descartan coordenadas fuera del tablero, obstáculos, aliados y la base propia. Se marcan los destinos legales. |
+| 3. Pulsar D, → o B2 | `pulsarTecla` o `elegir` → `mover` | D y → suman `[0, 1]` al origen. Un clic ya proporciona el destino. Los tres caminos solicitan `mover([7, 1])`. |
+| 4. Validar | `mover` → `proponer` | Se comprueba el tiempo mínimo y se vuelven a calcular los destinos. El rival podría haber cambiado el tablero desde la selección. |
+| 5. Resolver | [juego.js](src/juego.js) | El origen queda a 0 y el destino recibe `3 + 0 = 3`. Se evalúa la posición que quedaría después. |
+| 6. Confirmar | `jugarLocal` o `conexion.enviar` | En local se aplica la propuesta. En línea se espera el estado confirmado por el servidor. |
+| 7. Mostrar | `mostrar` → `resumen` y `pintar` | Se recalculan fichas y fuerza. Si el destino contiene una ficha propia, la selección avanza a B2. Si se pierde la ficha o termina la partida, se borra la selección. |
+
+`mostrarPartida` conserva variables locales que comparten sus funciones internas. En JavaScript esto se llama *cierre* o *closure*. Por ejemplo, `pulsarTecla` sabe qué ficha está seleccionada aunque el evento solo contenga una tecla. Al cambiar de partida se crea otro conjunto de variables.
+
+- `partida` contiene la última posición que se está mostrando. `jugador` indica el color que se puede controlar.
+- `destinoPendiente` evita que se lance otra jugada durante el envío. El bloque `finally` lo libera al terminar.
+- `siguienteMovimiento` guarda el instante más temprano de la próxima jugada. Si `performance.now()` vale 1.000 ms al aceptar un movimiento, otro a 1.249 ms se descarta y a 1.250 ms ya se admite si ha terminado el envío anterior. Una propuesta inválida no consume el intervalo. Mantener una tecla pulsada tampoco encadena movimientos porque se ignora `evento.repeat`.
+
+**Cómo se dibuja.** `crearTablero` construye los 81 botones una vez y devuelve `pintar`. La posición de cada botón se recupera con `Math.floor(i / LADO)` y `i % LADO`. Por ejemplo, el botón de índice 64 es B2. En cada actualización se revisan los botones, se ajustan las clases CSS y las etiquetas accesibles, y se reemplaza el contenido de la ficha solo si cambia `dataset.valor`. [tablero.css](src/vistas/tablero.css) dibuja las fichas, las banderas y las marcas de destino. [estilos.css](src/vistas/estilos.css) organiza las pantallas y adapta la distribución al móvil.
+
+### Probar el motor sin abrir el navegador
+
+Desde la raíz del proyecto ejecuta `node --input-type=module` con el código siguiente por la entrada estándar. En Bash puedes copiar el bloque completo. No necesita cuenta, conexión ni variables de Supabase.
+
+```bash
+node --input-type=module <<'JS'
+import { nuevaPartida, proponer, resumen } from './src/juego.js'
+import { jugarLocal } from './src/maquina.js'
+
+const inicial = nuevaPartida(() => 0)
+const jugada = proponer(inicial, 'azul', [7, 0], [7, 1])
+console.log(jugada)
+const siguiente = jugarLocal(inicial, jugada)
+console.log(inicial.tablero[7].slice(0, 2))   // [3, 0]
+console.log(siguiente.tablero[7].slice(0, 2)) // [0, 3]
+console.log(resumen(siguiente.tablero, 'azul')) // { fichas: 5, fuerza: 15 }
+JS
+```
+
+`nuevaPartida(() => 0)` recibe una función que siempre devuelve cero. Así la prueba escoge siempre el primer candidato disponible. En una partida normal se usa `Math.random`. `aplicarCambios` hace una copia de **cada fila** mediante `map` y `slice`. Copiar solamente el array exterior dejaría las filas compartidas y modificaría también la posición original.
 
 ### El tablero en memoria
 
@@ -89,9 +154,55 @@ Esta es una posible fila interior durante una partida.
 const fila = [0, null, 0, 5, -3, 0, 0, null, 0]
 ```
 
+`nuevaPartida` usa `Array.from` para crear nueve filas independientes. Si se hiciera `Array(9).fill(Array(9).fill(0))`, las nueve posiciones apuntarían a la misma fila y cambiar A2 también cambiaría toda la columna A.
+
+El array `fuerzas = [1, 2, 5, 4, 3]` se recorre con `forEach`. Para el índice `i` se coloca una ficha negativa en `[1, 2 * i]` y una positiva en `[7, 8 - 2 * i]`. Por eso el 3 rojo empieza en I8 y el azul en A2.
+
 Hay tres pares de obstáculos con simetría de giro de 180 grados. Por cada bloque en `[f, c]` se prueba otro en `[8 - f, 8 - c]`. Las filas iniciales quedan libres de bloques. Después de colocar cada par, `conectado` recorre todas las casillas accesibles desde una esquina. Si alguna casilla de terreno queda aislada, se retira el par y se prueba otro.
 
 Los dos modos llaman a `proponer`. La función comprueba el estado, el propietario del origen y el destino. Devuelve `null` si la acción es inválida. Si es válida, prepara los dos cambios y calcula el resultado sobre una copia. En local se aplican al momento. En línea se espera a la confirmación de PostgreSQL.
+
+### Cómo se calcula el combate
+
+En `proponer` la línea clave es `const fin = conquista ? 0 : atacante + defensor`. Los equipos tienen signos opuestos, así que sumar los valores equivale a restar las fuerzas y conservar el signo del ganador. El origen siempre queda vacío.
+
+| Atacante | Destino anterior | Destino después | Efecto |
+| --- | --- | --- | --- |
+| Azul `5` | Roja `-3` | `2` | El azul avanza debilitado |
+| Azul `2` | Roja `-4` | `-2` | La roja resiste en su sitio |
+| Roja `-3` | Azul `3` | `0` | Desaparecen las dos |
+| Roja `-1` | Base azul vacía | `0` | Gana el rojo y la bandera queda libre |
+
+`destinos` ya ha excluido la base propia. Por tanto, si `baseEn` detecta una bandera en el destino permitido, `proponer` devuelve el color del atacante como resultado. Para cualquier otro destino, `resultadoFinal` aplana el tablero con `flat()` y usa `some` para buscar alguna ficha. **Si solo queda un equipo, todavía debe llegar a la bandera.** El empate se produce cuando no queda ninguna ficha. `resumen` calcula por separado las estadísticas de cada color y usa el valor absoluto para sumar la fuerza de las rojas.
+
+### Cómo elige la máquina
+
+El generador de obstáculos y la máquina usan una búsqueda en anchura (BFS). Se añaden vecinos al final de una cola y se marcan como visitados para evitar ciclos. Primero se exploran las casillas a un paso, después las que están a dos, y así sucesivamente.
+
+- En [juego.js](src/juego.js), `splice` retira cada candidato probado. `conectado` comprueba que se pueda recorrer todo el terreno libre de obstáculos. Las fichas son móviles y cuentan como terreno transitable.
+- En [maquina.js](src/maquina.js), `decidir` empieza en la bandera azul y busca hacia fuera hasta encontrar una roja. La casilla desde la que la encontró es el siguiente paso de esa ficha hacia la bandera. Evita los bloques y su propia base. Puede trazar el camino a través de una azul y perder al atacarla porque solo considera la distancia.
+- `iniciarMaquina` lee la posición actual cada 1,4 segundos. Así tiene en cuenta lo que acaba de hacer el jugador. `jugarLocal` devuelve un nuevo objeto con el tablero, la base, el estado y el resultado. Al recargar se pierde esta partida local.
+
+## Del navegador a Supabase
+
+### Identidad y peticiones
+
+En [auth.js](src/auth.js), `entrarInvitado` genera un correo interno y una contraseña aleatoria con `crypto.randomUUID()`. El alias escrito se guarda como metadato. Volver a escribirlo crea otra identidad. Para recuperar la misma cuenta en otro dispositivo hay que usar el registro permanente y `entrar` con correo y contraseña.
+
+`localStorage` conserva la sesión del navegador, incluidos los tokens de acceso y renovación. La contraseña del formulario no se guarda ahí. `token()` reutiliza el acceso si le quedan más de 60 segundos. Si varias consultas piden renovarlo a la vez, comparten la promesa `renovacion`, que se libera en `finally`.
+
+Cada llamada de [partidas.js](src/partidas.js) pasa por `api` → `conSesion` → `pedir`. Esta última usa `fetch` con la clave pública y el token del jugador, y limita la espera a 15 segundos. Sin cuerpo hace un GET. Con cuerpo envía un POST en JSON. Una ruta `rpc/` ejecuta una función de PostgreSQL.
+
+| Función del cliente | Recurso bajo `/rest/v1/` | Finalidad |
+| --- | --- | --- |
+| `crearPerfil` | `rpc/crear_perfil_matriz` | Completar el nombre del usuario |
+| `consultarInicio` | `partidas` y `rpc/ranking` | Obtener salas sin finalizar y clasificación en paralelo |
+| `crearPartida` | `rpc/crear_partida` | Enviar el tablero inicial y la columna de la bandera roja |
+| `unirse` | `rpc/unirse` | Solicitar la plaza roja con el identificador de la sala |
+| `recuperarPartida` | `partidas` con relaciones | Leer una posición completa, incluidos nombres y casillas |
+| `guardarJugada` | `rpc/guardar_jugada` | Enviar la versión conocida, los cambios y el resultado |
+
+La escritura viaja por HTTP. El WebSocket sirve para avisar de los cambios confirmados. Al cerrar la pestaña se pierde la selección actual, pero se puede recuperar la posición en línea porque quedó guardada en PostgreSQL.
 
 ### Almacenamiento en Supabase
 
@@ -108,6 +219,29 @@ Las banderas se mantienen separadas del valor de las casillas. Se sortea una vez
 El creador genera el tablero una vez. `crear_partida` recibe la matriz y la columna roja, inserta la partida en estado `esperando`, versión 0, y guarda 81 filas en `casillas` dentro de la misma transacción. La segunda plaza empieza vacía. `unirse` actualiza la fila si aún está esperando y el solicitante es otra persona. El estado pasa a `en_curso` y la versión a 1. Dos solicitudes simultáneas compiten por una única fila. Solo una puede ocupar la plaza.
 
 Al recuperar una partida, una sola consulta de PostgREST devuelve los metadatos, los nombres y las casillas relacionadas. La matriz se reconstruye usando los índices de cada fila, de modo que el orden de llegada de las casillas es indiferente.
+
+### Cómo inspeccionar una partida guardada
+
+Las sentencias `CREATE TABLE` del script de instalación crean las tablas una vez. Al pulsar «Crear partida», la aplicación inserta registros en esas tablas mediante la función SQL. Un disparador o *trigger* se ejecuta automáticamente al ocurrir el evento para el que fue definido.
+
+En el editor SQL de Supabase puedes ejecutar estas dos consultas de solo lectura. La primera muestra las últimas cinco partidas. La segunda reconstruye las nueve filas de la más reciente. Para seguir una sala concreta, sustituye la subconsulta entre paréntesis por su UUID entre comillas simples.
+
+```sql
+select id, estado, version, base_roja, resultado
+from public.partidas
+order by creada desc
+limit 5;
+
+select fila, array_agg(valor order by columna) as casillas
+from public.casillas
+where partida_id = (
+  select id from public.partidas order by creada desc limit 1
+)
+group by fila
+order by fila;
+```
+
+El primer elemento de cada grupo corresponde a la columna A. Si repites la consulta tras una jugada aceptada, la versión habrá aumentado y podrás comparar el origen y el destino con lo que ves en pantalla.
 
 ### Ejemplo de una actualización parcial
 
@@ -142,6 +276,8 @@ Se usa el [protocolo oficial de Supabase Realtime](https://supabase.com/docs/gui
 - Si ambos envían la versión 12, la primera jugada aceptada crea la versión 13. La segunda recibe HTTP 409. Su cliente recupera la posición y el usuario puede decidir su siguiente movimiento. Nunca se reenvía a ciegas una acción antigua.
 - Cada partida tiene su propio bloqueo, filtro y versión. No hay turnos entre los usuarios ni un bloqueo global para el resto de la clase.
 
+En [sincronizacion.js](src/sincronizacion.js) hay dos contadores con trabajos distintos. `version` ordena las jugadas confirmadas por la base de datos. `lectura` ordena las solicitudes de recarga del navegador. Si se hacen dos lecturas y la primera termina después de la segunda, se descarta la primera. `recargar` reintenta tras 2,5 segundos ante un fallo de red o un error 5xx. `cerrar` cancela el reintento al salir.
+
 ### Ranking
 
 `ranking` cuenta las partidas online finalizadas por cada color y las relaciona con los perfiles. Ordena por victorias descendentes y desempata por nombre e identificador. Cada usuario aparece con su posición, ganadas, perdidas y empatadas. Como una partida tiene una sola fila y queda cerrada al terminar, mostrar el resultado desde dos navegadores no incrementa dos veces la clasificación.
@@ -174,6 +310,24 @@ El acceso rápido admite un alias inventado como `123@123.123`. Se crea un usuar
 - Se revoca la escritura directa en las tablas. Las funciones públicas son las entradas REST. Las funciones con permisos elevados se limitan al esquema privado, fijan la ruta de búsqueda y comprueban la identidad para las operaciones de juego. El ranking devuelve los totales sin exponer partidas privadas.
 
 **Límite de seguridad del proyecto.** La asignatura exige que el navegador valide los movimientos y calcule los combates y el resultado. Una persona que manipule las peticiones de su propia partida podría falsear valores o declarar un resultado incorrecto. RLS, la propiedad del origen y la versión reducen los accesos indebidos y los conflictos, pero no demuestran que un combate sea legal. Para un juego competitivo en producción sería recomendable repetir la validación en un servidor de confianza antes de guardar cada jugada. También hay que evitar insertar HTML de terceros, porque un script malicioso ejecutado en el mismo sitio podría leer la sesión.
+
+## Cómo depurar una partida
+
+1. Abre las herramientas del navegador con F12. En **Fuentes** o **Depurador**, coloca un punto de interrupción en `proponer`, justo antes del cálculo de `fin`. Usa la partida local para poder detenerte sin que otro jugador avance.
+2. Selecciona A2 y pulsa D. Inspecciona `atacante`, `defensor` y `conquista`. Deberías ver `3`, `0` y `false`. Avanza hasta el retorno para ver los dos cambios.
+3. En una partida en línea abre **Red**, filtra por `guardar_jugada` y comprueba la versión enviada y la respuesta HTTP. En **WS** abre los mensajes de la conexión y busca la actualización de la misma partida. Evita compartir cabeceras, tokens y capturas con credenciales.
+4. Si el rival ve otra posición, compara la versión que recibe `recibir` con la de `partidas` en SQL. Si la jugada nunca sale del navegador, revisa primero `mover` y `destinos`.
+
+### Dónde ajustar los tiempos
+
+| Comportamiento | Archivo | Valor en milisegundos |
+| --- | --- | --- |
+| Separación mínima entre movimientos del jugador | [partida.js](src/vistas/partida.js), `INTERVALO_MOVIMIENTO_MS` | 250 |
+| Decisión de la máquina | [maquina.js](src/maquina.js), `INTERVALO_MAQUINA` | 1400 |
+| Nueva consulta de la sala tras la anterior | [app.js](src/vistas/app.js), `setTimeout` | 5000 |
+| Latido y reconexión del WebSocket | [realtime.js](src/realtime.js), `LATIDO` y `REINTENTO` | 20000 y 2000 |
+
+Los 250 ms son un mínimo del cliente. En línea también influye el tiempo de confirmación de la jugada anterior. Para cambiar el tamaño del tablero hay que revisar `LADO`, la generación de obstáculos, las coordenadas de las banderas, las etiquetas y la cuadrícula visual, las validaciones de las 81 casillas en JavaScript y SQL y los casos de prueba.
 
 ## Pruebas y cobertura
 
